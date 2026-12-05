@@ -1,0 +1,107 @@
+# Yol Arkadaşı
+
+Motosiklet sürücüleri için Android yol asistanı · An Android road companion for motorcyclists
+
+[Türkçe](#türkçe) · [English](#english)
+
+---
+
+## Türkçe
+
+Yol Arkadaşı rotanı planlar, molalarını hatırlatır, sürüş boyunca sesli yol tarifi verir ve kaza algılarsa acil kişilerine konumunu gönderir. Uygulama Türkçe ve İngilizce kullanılabilir; dil ilk açılışta seçilir, sonra ana sayfadan değiştirilebilir.
+
+### Videolar
+
+- [Tanıtım videosu (TR)](../../releases/latest/download/YolArkadasi-tanitim-TR.mp4) · 35 sn
+- [Kullanım videosu (TR)](../../releases/latest/download/YolArkadasi-kullanim-TR.mp4) · 6 adımda nasıl kullanılır, 35 sn
+
+### Kurulum
+
+1. [Releases](../../releases) sayfasından en son `YolArkadasi.apk` dosyasını telefona indir.
+2. Dosyayı aç. Android "bilinmeyen kaynaklardan yükleme" izni isterse bu kurulum için izin ver.
+3. İlk açılışta dili seç ve kısa tanıtım turunu izle.
+4. Konum (her zaman), bildirim ve SMS izinlerini ver. Bunlar ekran kilitliyken mola uyarıları ve kaza algılama için gerekli.
+
+### Hızlı başlangıç
+
+1. **Güvenlik:** Sürüş sekmesindeki "Güvenlik ve yatış açısı" kartında acil kişinin numarasını yaz. İstersen kendi acil durum mesajını da yaz; boş bırakırsan hazır mesaj gider. Telefonu tutucuya takıp yatış açısını bir kez kalibre et.
+2. **Planla:** Plan sekmesinde başlangıcı ve varışı seç, "Güzergâhı hesapla"ya dokun. Ya da Tur sekmesinden bulunduğun yerden çıkan bir halka seç.
+3. **Sür:** Sürüş sekmesinde sürüşü başlat. Plan yapmadan çıkacaksan "Rotasız sürüşe başla"ya dokun.
+4. **Bitir ve paylaş:** Sürüşü bitirince kayıt Geçmiş'e eklenir. Kaydı açıp "Hikâye kartı" ile paylaş ya da GPX olarak dışa aktar.
+
+### Neler yapar
+
+- **Yolculuk planı:** Başlangıç, varış ve en fazla 3 ara durak seç. Güzergâh, saatlik ve 4 saatlik molalar, konaklama ve tahmini varış hesaplanır. Ücretsiz yol ve en kısa / en hızlı / manzaralı rota tercihi yapılabilir.
+- **Tur planla:** Kısa (1–3 sa), orta (2–5 sa), uzun (4–6 sa) veya keşif turu seç. Bulunduğun yerden çıkıp farklı bir yoldan dönen halkalar önerilir; keşif turu yakındaki tarihî ve manzaralı yerleri kendisi seçer.
+- **Sürüş asistanı:** Sesli yol tarifi, mola ve konaklama uyarıları, hız kamerası uyarısı, yakındaki akaryakıt, tuvalet ve motosiklet servisi. Sürüş ekranında bulunduğun yolun motosiklet hız sınırı bir tabela olarak gösterilir: sınırın altındayken beyaz, sınıra yaklaşınca sarı, sınırı aşınca kırmızı.
+- **Rotasız sürüş:** Plan yapmadan "Rotasız sürüşe başla" de. Gittiğin yol, molalar, duruşlar, hız ve yatış yine kaydedilir; hız sınırı tabelası ve bulunduğun yerin hava tahmini gösterilir.
+- **Yolun havası:** Güzergâh üstündeki noktaların hava tahmini, oradan geçeceğin saate göre.
+- **Güvenlik:** Kaza algılanınca alarm çalar. İptal edilmezse acil kişilerine SMS gider. Mesajı kendin yazabilirsin; sonuna konum bağlantın her zaman eklenir. Yatış açısı için telefonu bir kez kalibre et.
+- **Yol defteri:** Biten yolculuklar duruşlarıyla kaydedilir; hikâye kartı veya GPX olarak paylaşılabilir. Kayıtlar yalnızca telefonda tutulur.
+- **Sürüş hikâyesi:** Her sürüş için sürüş süresi, toplam süre, en uzun kesintisiz sürüş, mesafe, ortalama ve en yüksek hız, sağa ve sola en fazla yatış, mola sayısı ve süresi, gece sürüşü, başlangıç ve bitiş saati, en yüksek rakım, toplam tırmanış ve en düşük–en yüksek sıcaklık. Rakım ve sıcaklık sürüşten sonra GPS izinden bulunur; kaydı internet varken bir kez açman yeterli (sıcaklık son 92 gün için).
+
+### Önemli
+
+- Telefonu yalnızca güvenli bir yerde dururken kullan.
+- Hız sınırı, yol tabelası haritada yoksa yol türünden tahmin edilir (motosiklet: yerleşim içi 50, şehirlerarası 80, bölünmüş yol 90, otoyol 100 km/sa). Her zaman yoldaki levhalara uy.
+- Kaza algılama bir yardımcıdır; her kazayı algılayacağı garanti edilemez.
+
+---
+
+## English
+
+Yol Arkadaşı plans your route, reminds you to take breaks, gives voice directions while you ride and texts your location to your emergency contacts after a crash. The app works in Turkish and English; you pick the language on first launch and can change it later on the home screen.
+
+### Videos
+
+- [Promo video (EN)](../../releases/latest/download/YolArkadasi-promo-EN.mp4) · 35 s
+- [How-to video (EN)](../../releases/latest/download/YolArkadasi-how-to-EN.mp4) · 6 steps, 35 s
+
+### Install
+
+1. Download the latest `YolArkadasi.apk` from [Releases](../../releases) to your phone.
+2. Open it. If Android asks to allow installs from unknown sources, allow it for this install.
+3. On first launch, choose your language and watch the short intro tour.
+4. Grant location (all the time), notification and SMS permissions. They are needed for break alerts and crash detection with the screen locked.
+
+### Quick start
+
+1. **Safety:** In the "Safety and lean angle" card on the Ride tab, enter your emergency contact's number. You can also write your own emergency message; if you leave it empty, a default message is sent. Put the phone in its mount and calibrate the lean angle once.
+2. **Plan:** On the Plan tab pick a start and a destination and tap "Calculate route". Or pick a loop from where you are on the Tour tab.
+3. **Ride:** Start the ride on the Ride tab. To go without a plan, tap "Start a ride without a route".
+4. **Finish and share:** When you finish, the ride is saved to History. Open it and share it with "Story card" or export it as GPX.
+
+### Features
+
+- **Trip planning:** Pick a start, a destination and up to 3 stops. The route, hourly and 4-hour breaks, overnight stays and the estimated arrival are calculated. Choose toll-free roads and the shortest, fastest or scenic route.
+- **Tour planning:** Pick a short (1–3 h), medium (2–5 h), long (4–6 h) or discovery tour. You get loops that leave from where you are and return by another road; a discovery tour picks historic and scenic places nearby by itself.
+- **Ride assistant:** Voice directions, break and overnight alerts, speed camera warnings, and nearby fuel, toilets and motorcycle service. The ride screen shows the motorcycle speed limit for the road you are on as a road sign: white below the limit, yellow close to it, red above it.
+- **Ride without a route:** Tap "Start a ride without a route" with no plan. Your track, breaks, stops, speed and lean are still recorded, and you see the speed limit sign and the weather where you are.
+- **Weather on the road:** Forecasts for points along your route, for the time you will pass them.
+- **Safety:** After a detected crash an alarm sounds. If it is not cancelled, your emergency contacts get an SMS. You can write the message yourself; your location link is always added.
+- **Road log:** Finished trips are saved with their stops and can be shared as a story card or GPX file. Records stay on your phone only.
+- **Ride story:** For each ride: riding time, total time, longest non-stop stretch, distance, average and top speed, maximum lean right and left, number and length of breaks, night riding, start and end time, highest altitude, total climb, and lowest–highest temperature. Altitude and temperature are looked up from the GPS track after the ride; open the ride once while online (temperature covers the last 92 days).
+
+### Important
+
+- Use the phone only when stopped somewhere safe.
+- Where the map has no posted limit, the speed limit is estimated from the road type (motorcycles in Türkiye: 50 in town, 80 on two-way rural roads, 90 on divided roads, 100 km/h on motorways). Always follow the road signs.
+- Crash detection is an aid; it cannot be guaranteed to detect every crash.
+
+---
+
+## Build from source / Kaynaktan derleme
+
+Requires Node.js 20+, JDK 17 and the Android SDK.
+
+```sh
+npm install
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
+```
+
+The APK is written to `android/app/build/outputs/apk/release/`. Run the tests with `node --test src/*.test.mjs` and type-check with `npx tsc --noEmit`.
+
+## Data / Veri
+
+Map © OpenStreetMap contributors · Tiles: OpenFreeMap · Routing and road data: Valhalla · Place search: Photon · Weather: Open-Meteo / ECMWF IFS (CC BY 4.0) · Provinces and districts: TurkiyeAPI · Boundaries: geoBoundaries

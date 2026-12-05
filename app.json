@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Yol Arkadaşı",
+    "slug": "yol-arkadasi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.yolarkadasi.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#283C38",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.SEND_SMS"
+      ]
+    },
+    "plugins": [
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yol Arkadaşı sürüş sırasında konumunu mola, rota ve hava uyarıları için kullanır.",
+          "locationAlwaysAndWhenInUsePermission": "Ekran kilitliyken de mola ve rota uyarıları verebilmek için Yol Arkadaşı sürüş boyunca konumunu kullanır.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Yol Arkadaşı yatış açını ölçmek ve olası bir kazayı algılamak için hareket sensörlerini kullanır."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#283C38"
+        }
+      ]
+    ],
+    "experiments": {
+      "tsconfigPaths": false
+    },
+    "platforms": [
+      "android"
+    ]
+  }
+}
