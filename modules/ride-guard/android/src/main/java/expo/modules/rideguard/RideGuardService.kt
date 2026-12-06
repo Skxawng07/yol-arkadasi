@@ -1,13 +1,16 @@
 package expo.modules.rideguard
 
 import android.Manifest
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
@@ -32,6 +35,7 @@ import android.os.Vibrator
 import android.speech.tts.TextToSpeech
 import android.telephony.SmsManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileWriter
@@ -52,6 +56,8 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     const val ACTION_SEND = "expo.modules.rideguard.SEND"
     const val ACTION_CANCEL = "expo.modules.rideguard.CANCEL"
     const val ACTION_TEST = "expo.modules.rideguard.TEST"
+    private const val ACTION_SENT = "expo.modules.rideguard.SMS_SENT"
+    private const val SMS_TRIES = 10
     private const val CH_RUN = "ride-guard"
     private const val CH_ALARM = "ride-guard-alarm"
     private const val ID_RUN = 4101
@@ -81,8 +87,26 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
   private var lastLeanEmit = 0L
   private var lastNag = 0L
   private var lastLog = 0L
+  private var wakeAt = 0L
   private var ringtone: Ringtone? = null
   private var log: BufferedWriter? = null
+  // Emergency SMS in flight: who still has to get it, how many parts are unconfirmed, who failed this round.
+  private var smsTo = listOf<String>()
+  private var smsText = ""
+  private var smsLeft = 0
+  private var smsTries = 0
+  private val smsFailed = mutableSetOf<Int>()
+  private val retrying get() = smsTo.isNotEmpty()
+  private val smsResult = object : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+      if (smsLeft <= 0) return
+      if (resultCode != Activity.RESULT_OK) smsFailed.add(i.getIntExtra("i", -1))
+      if (--smsLeft == 0) smsDone()
+    }
+  }
+  // Some phones never report a result; no answer in 90 s counts as not sent.
+  private val smsTimeout = Runnable { if (smsLeft > 0) { smsLeft = 0; smsFailed.addAll(smsTo.indices); smsDone() } }
+  private val smsRetry = Runnable { if (retrying) dispatch() }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -99,6 +123,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
         setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
       })
     }
+    ContextCompat.registerReceiver(this, smsResult, IntentFilter(ACTION_SENT), ContextCompat.RECEIVER_NOT_EXPORTED)
     tts = TextToSpeech(this) { status -> if (status == TextToSpeech.SUCCESS) tts?.language = if (en) Locale.US else Locale("tr", "TR") }
   }
 
@@ -118,7 +143,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
   // Swiping the app away stops sensing and GPS, except during a crash alarm, whose automatic message must still go out.
   override fun onTaskRemoved(rootIntent: Intent?) {
     RideGuardState.setClosed(this, true)
-    if (detector.phase != Phase.ALERT) stopSelf()
+    if (detector.phase != Phase.ALERT && !retrying) stopSelf()
     super.onTaskRemoved(rootIntent)
   }
 
@@ -141,11 +166,13 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     val c = RideGuardState.load(this) ?: run { stopSelf(); return false }
     if (c.log != config?.log) openLog(c.log)
     config = c
+    detector.autoSendMs = c.autoSendMs
     if (running) return true
     running = true
     wake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "YolArkadasi:ride").apply {
       setReferenceCounted(false); acquire(14 * 60 * 60_000L)
     }
+    wakeAt = System.currentTimeMillis()
     hasGravitySensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY) != null
     for (type in listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_GRAVITY)) {
       sensors.getDefaultSensor(type)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
@@ -159,6 +186,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
 
   override fun onDestroy() {
     handler.removeCallbacksAndMessages(null)
+    try { unregisterReceiver(smsResult) } catch (_: Exception) {}
     sensors.unregisterListener(this)
     try { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(this) } catch (_: Exception) {}
     wake?.let { if (it.isHeld) it.release() }
@@ -215,6 +243,8 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
   private val ticker = object : Runnable {
     override fun run() {
       val now = System.currentTimeMillis()
+      // A ride can last days (overnight stays included): renew the 14 h wake lock every hour so sensing never lapses.
+      if (now - wakeAt >= 60 * 60_000L) { wake?.acquire(14 * 60 * 60_000L); wakeAt = now }
       handle(detector.tick(now), now)
       if (detector.phase == Phase.ALERT) {
         RideGuardState.publishCrash(body("alert", now))
@@ -303,27 +333,58 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
       "Yol Arkadaşı ${if (auto) "automatic " else ""}emergency message: I may have had a motorcycle crash. $where")
   }
 
-  @Suppress("DEPRECATION")
   private fun send(auto: Boolean) {
     val c = config ?: return
     val text = message(auto)
-    val result = when {
-      test -> t("Deneme tamamlandı, SMS gönderilmedi. Gerçek bir kazada şu mesaj ${c.contacts.size} kişiye gidecekti: $text", "Test finished, no SMS sent. In a real crash this message would go to ${c.contacts.size} contact(s): $text")
-      c.contacts.isEmpty() -> t("Acil kişi kayıtlı değil, mesaj gönderilemedi. Gerekirse 112’yi ara.", "No emergency contacts saved, the message could not be sent. Call 112 if needed.")
-      checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED -> t("SMS izni yok, mesaj gönderilemedi. Gerekirse 112’yi ara.", "No SMS permission, the message could not be sent. Call 112 if needed.")
-      else -> try {
-        val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else SmsManager.getDefault()
-        for (n in c.contacts) sms.sendMultipartTextMessage(n, null, sms.divideMessage(text), null, null)
-        t("Konumun ${c.contacts.size} kişiye SMS ile gönderildi.", "Your location was texted to ${c.contacts.size} contact(s).")
-      } catch (e: Exception) { t("SMS gönderilemedi: ${e.message}. Gerekirse 112’yi ara.", "SMS could not be sent: ${e.message}. Call 112 if needed.") }
-    }
     val wasTest = test
     detector.reset(); alarmShown = false; test = false
     ringtone?.stop()
+    when {
+      wasTest -> report(t("Deneme tamamlandı, SMS gönderilmedi. Gerçek bir kazada şu mesaj ${c.contacts.size} kişiye gidecekti: $text", "Test finished, no SMS sent. In a real crash this message would go to ${c.contacts.size} contact(s): $text"), wasTest = true)
+      c.contacts.isEmpty() -> report(t("Acil kişi kayıtlı değil, mesaj gönderilemedi. Gerekirse 112’yi ara.", "No emergency contacts saved, the message could not be sent. Call 112 if needed."))
+      checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED -> report(t("SMS izni yok, mesaj gönderilemedi. Gerekirse 112’yi ara.", "No SMS permission, the message could not be sent. Call 112 if needed."))
+      else -> { smsTo = c.contacts; smsText = text; smsTries = 0; dispatch() }
+    }
+  }
+
+  // Sends to everyone in smsTo; the phone reports each part through smsResult.
+  @Suppress("DEPRECATION")
+  private fun dispatch() {
+    smsTries++; smsFailed.clear(); smsLeft = 0
+    RideGuardState.publishCrash(mapOf("phase" to "sending"))
+    val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+    val parts = sms.divideMessage(smsText)
+    for ((i, n) in smsTo.withIndex()) {
+      val sent = PendingIntent.getBroadcast(this, 100 + i, Intent(ACTION_SENT).setPackage(packageName).putExtra("i", i), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+      try { smsLeft += parts.size; sms.sendMultipartTextMessage(n, null, parts, ArrayList(List(parts.size) { sent }), null) }
+      catch (_: Exception) { smsLeft -= parts.size; smsFailed.add(i) }
+    }
+    if (smsLeft == 0) smsDone() else handler.postDelayed(smsTimeout, 90_000)
+  }
+
+  private fun smsDone() {
+    handler.removeCallbacks(smsTimeout)
+    val total = config?.contacts?.size ?: smsTo.size
+    val failed = smsTo.filterIndexed { i, _ -> i in smsFailed }
+    when {
+      failed.isEmpty() -> { smsTo = listOf(); report(t("Konumun SMS ile gönderildi ($total kişi).", "Your location was texted ($total contact(s)).")) }
+      smsTries >= SMS_TRIES -> { smsTo = listOf(); report(t("SMS $SMS_TRIES denemede ${failed.size} kişiye gönderilemedi. 112’yi ara.", "The SMS could not reach ${failed.size} contact(s) in $SMS_TRIES tries. Call 112.")) }
+      else -> {
+        smsTo = failed
+        report(t("SMS ${failed.size} kişiye gönderilemedi, sinyal olmayabilir. 1 dakika sonra yeniden denenecek. Gerekirse 112’yi ara. Durdurmak için bildirimdeki İptal’e bas.",
+          "The SMS could not reach ${failed.size} contact(s), maybe no signal. It will be tried again in 1 minute. Call 112 if needed. Press Cancel in the notification to stop."), retry = true)
+        handler.postDelayed(smsRetry, 60_000)
+      }
+    }
+  }
+
+  // The outcome as a notification, spoken, and on the app's alert screen.
+  private fun report(result: String, wasTest: Boolean = false, retry: Boolean = false) {
     val n = NotificationCompat.Builder(this, CH_ALARM)
       .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle(t("Acil durum mesajı", "Emergency message"))
       .setContentText(result).setStyle(NotificationCompat.BigTextStyle().bigText(result))
-      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true)
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(!retry)
+    if (retry) n.addAction(0, t("İptal", "Cancel"), pending(ACTION_CANCEL, 3))
     openApp()?.let { n.setContentIntent(it) }
     notes.notify(ID_ALARM, n.build())
     speak(if (wasTest) t("Deneme tamamlandı.", "Test finished.") else result)
@@ -331,7 +392,8 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
   }
 
   private fun cancel(say: String?) {
-    if (detector.phase == Phase.IDLE && !alarmShown) return
+    if (detector.phase == Phase.IDLE && !alarmShown && !retrying) return
+    smsTo = listOf(); smsLeft = 0; handler.removeCallbacks(smsRetry); handler.removeCallbacks(smsTimeout)
     detector.reset(); alarmShown = false; test = false
     ringtone?.stop(); tts?.stop()
     notes.cancel(ID_ALARM)
@@ -345,6 +407,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     log = null
     if (!on) return
     val f = logFile(this)
+    if (f.length() > 20_000_000L) f.delete()// ~12 riding hours at 10 rows/s; starts over instead of filling the phone
     val fresh = !f.exists()
     log = BufferedWriter(FileWriter(f, true)).also { if (fresh) it.write("zaman,hiz_kmh,ivme_ms2,donus_rads,egim_derece,yatis_derece,durum\n") }
   }

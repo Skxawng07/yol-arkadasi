@@ -22,7 +22,7 @@ enum class CrashEvent { ALERT, CLEARED, AUTO_SEND }
  * 3. alarm if the bike/phone lies tipped over (≥ 45°) or the impact was ≥ 6 g;
  * riding on (≥ 15 km/h for 10 s) clears it at any stage. Times are milliseconds.
  */
-class CrashDetector(private val autoSendMs: Long = 5 * 60_000L) {
+class CrashDetector(var autoSendMs: Long = 5 * 60_000L) {
   var phase = Phase.IDLE; private set
   var reason = ""; private set
   var stillSince = 0L; private set
