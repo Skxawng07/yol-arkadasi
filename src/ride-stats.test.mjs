@@ -18,7 +18,7 @@ test('a single speed spike is ignored, a speed held 3 readings counts', () => {
  assert.equal(feed([20,null,40,40,20]),20,'a missing speed breaks the run');
 });
 
-test('device speed wins over the computed one', () => {
+test('top speed comes from the device speed', () => {
  const s=addFix(null,at(40,30,0),at(40.01,30,60,{speed:25}));
  assert.equal(s.maxKmh,90);
 });
