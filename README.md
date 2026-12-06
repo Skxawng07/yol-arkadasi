@@ -2,6 +2,8 @@
 
 Motosiklet sürücüleri için Android yol asistanı · An Android road companion for motorcyclists
 
+**[⬇️ İndir / Download](../../releases/latest)** · [Instagram](https://www.instagram.com/yolarkadasiapp/) · [X](https://x.com/yolarkadasiapp)
+
 [Türkçe](#türkçe) · [English](#english)
 
 ---
@@ -12,8 +14,8 @@ Yol Arkadaşı rotanı planlar, molalarını hatırlatır, sürüş boyunca sesl
 
 ### Videolar
 
-- [Tanıtım videosu (TR)](../../releases/latest/download/YolArkadasi-tanitim-TR.mp4) · 35 sn
-- [Kullanım videosu (TR)](../../releases/latest/download/YolArkadasi-kullanim-TR.mp4) · 6 adımda nasıl kullanılır, 35 sn
+- [Tanıtım videosu (TR)](../../releases/download/v1.0.0/YolArkadasi-tanitim-TR.mp4) · 35 sn
+- [Kullanım videosu (TR)](../../releases/download/v1.0.0/YolArkadasi-kullanim-TR.mp4) · 6 adımda nasıl kullanılır, 35 sn
 
 ### Kurulum
 
@@ -54,8 +56,8 @@ Yol Arkadaşı plans your route, reminds you to take breaks, gives voice directi
 
 ### Videos
 
-- [Promo video (EN)](../../releases/latest/download/YolArkadasi-promo-EN.mp4) · 35 s
-- [How-to video (EN)](../../releases/latest/download/YolArkadasi-how-to-EN.mp4) · 6 steps, 35 s
+- [Promo video (EN)](../../releases/download/v1.0.0/YolArkadasi-promo-EN.mp4) · 35 s
+- [How-to video (EN)](../../releases/download/v1.0.0/YolArkadasi-how-to-EN.mp4) · 6 steps, 35 s
 
 ### Install
 
