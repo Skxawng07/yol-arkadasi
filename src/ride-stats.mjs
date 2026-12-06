@@ -4,7 +4,14 @@ import {calendarDay,morningWindow} from '../shared/lib/morning-departure.mjs';
 // Faster than this between two fixes is a GPS jump (tunnel exit, multipath), not riding.
 const MAX_KMH=250;
 
-// Adds one GPS fix to the ride's distance and top speed. speed is the device's m/s reading, when it has one.
+// Top speed only counts a speed the device reported 3 fixes in a row (about 3 s): the lowest of the last 3.
+// One wrong reading (a GPS jump, a tunnel exit, a location filter overshooting in a bend) is then ignored.
+export function heldSpeed(recent,speed){
+ const next=[...recent,speed].slice(-3);
+ return {recent:next,held:next.length===3&&next.every(v=>v!=null&&v>=0)?Math.min(...next):null};
+}
+
+// Adds one GPS fix to the ride's distance and top speed. fix.speed is the held speed in m/s (see heldSpeed), or null.
 export function addFix(stats,prev,fix){
  let km=stats?.km||0,maxKmh=stats?.maxKmh||0;
  if(prev&&fix.at>prev.at){
@@ -12,7 +19,7 @@ export function addFix(stats,prev,fix){
   const kmh=d/((fix.at-prev.at)/3600000);
   // A move smaller than the GPS error is standing still (jitter at a stop).
   const still=d*1000<Math.max(prev.accuracy||0,fix.accuracy||0);
-  if(kmh<=MAX_KMH&&!still){km+=d;if(fix.speed==null)maxKmh=Math.max(maxKmh,kmh);}
+  if(kmh<=MAX_KMH&&!still)km+=d;
  }
  if(fix.speed!=null&&fix.speed>=0&&fix.speed*3.6<=MAX_KMH)maxKmh=Math.max(maxKmh,fix.speed*3.6);
  return {...stats,km,maxKmh};// keeps the lean extremes recorded by the motion sensor

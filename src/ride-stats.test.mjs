@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addFix,avgKmh,climbOf,longestStint,nightMs,ridingIntervals} from './ride-stats.mjs';
+import {addFix,heldSpeed,avgKmh,climbOf,longestStint,nightMs,ridingIntervals} from './ride-stats.mjs';
 
 const at=(lat,lng,sec,extra={})=>({lat,lng,at:sec*1000,accuracy:10,...extra});
 
-test('adds distance and computed top speed', () => {
- // 0.01° latitude ≈ 1.11 km in 60 s ≈ 67 km/h
+test('adds distance; top speed only from a held device speed', () => {
+ // 0.01° latitude ≈ 1.11 km in 60 s; a position jump alone never sets the top speed
  const s=addFix(null,at(40,30,0),at(40.01,30,60));
  assert.ok(Math.abs(s.km-1.112)<0.01);
- assert.ok(Math.abs(s.maxKmh-66.7)<0.5);
+ assert.equal(s.maxKmh,0);
+});
+
+test('a single speed spike is ignored, a speed held 3 readings counts', () => {
+ const feed=speeds=>speeds.reduce((st,v)=>{const h=heldSpeed(st.recent,v);return {recent:h.recent,max:Math.max(st.max,h.held??0)};},{recent:[],max:0}).max;
+ assert.equal(feed([20,20,40,20,20]),20,'one 40 m/s reading between 20s');
+ assert.equal(feed([20,26,27,28,20]),26,'26–28 held for 3 readings');
+ assert.equal(feed([20,null,40,40,20]),20,'a missing speed breaks the run');
 });
 
 test('device speed wins over the computed one', () => {

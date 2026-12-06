@@ -8,7 +8,7 @@ import * as Notifications from 'expo-notifications';
 import * as Speech from 'expo-speech';
 import {HOUR,advance,emptyState,pauseRide,resumeRide,startBreak} from '../shared/lib/engine.mjs';
 import {matchRideLocation,reliableLocation} from '../shared/lib/live-route.mjs';
-import {addFix} from './ride-stats.mjs';
+import {addFix,heldSpeed} from './ride-stats.mjs';
 import {autoTraffic} from './auto-stop.mjs';
 import {guard} from '../modules/ride-guard';
 import {navFix,navTurn,setMuted} from './navEngine';
@@ -52,21 +52,24 @@ function subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn
 function setGps(ok:boolean,status:string){if(gps.ok!==ok||gps.status!==status){gps={...gps,ok,status};emit();}}
 export const gpsError=(status:string)=>setGps(false,status);
 
-let lastGeo=0;
+let lastGeo=0,recentSpeeds:(number|null)[]=[],peak:number|null=null;
 export function applyLocation(location:{lat:number;lng:number;accuracy:number;at:number;speed?:number|null}){
  let s=load(),a=s.active;
- if(!a||a.demo||a.gpsEnabled===false)return;
+ if(!a||a.demo||a.gpsEnabled===false){recentSpeeds=[];peak=null;return;}
  if(location.accuracy>100){setGps(false,L('GPS doğruluğu düşük. Son güvenilir konum korunuyor.','GPS accuracy is low. Keeping the last reliable position.'));return;}
  setGps(true,L('GPS açık','GPS on'));
  // Checked on every fix, before the 12 s throttle below; writes only when the ride state changes.
  const stopped=autoTraffic(a,location,Date.now());
  if(stopped!==a){save({...s,active:stopped});s=load();a=stopped;rideNotice();}
+ // Every fix feeds the top speed; the stats are saved below at most every 12 s with the best held speed since.
+ const h=heldSpeed(recentSpeeds,location.speed??null);recentSpeeds=h.recent;
+ if(h.held!=null)peak=Math.max(peak??0,h.held);
  if(Date.now()-lastGeo<12000||a.location?.at>=location.at&&a.routeProgress?.key===a.plan.route?.key)return;
  const last=a.track.at(-1);
  const track=!last||location.at-last.at>=60000?[...a.track,location]:a.track;
  if(track.length>1500)track.splice(1,1);
- lastGeo=Date.now();
- save({...s,active:{...advance(a),location,track,stats:addFix(a.stats,a.location,location),routeProgress:matchRideLocation(a.plan.route,location,a.routeProgress)}});
+ lastGeo=Date.now();const best=peak;peak=null;
+ save({...s,active:{...advance(a),location,track,stats:addFix(a.stats,a.location,{...location,speed:best}),routeProgress:matchRideLocation(a.plan.route,location,a.routeProgress)}});
  rideAlerts();rideNotice();
 }
 
