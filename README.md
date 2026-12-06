@@ -18,8 +18,11 @@ Yol Arkadaşı rotanı planlar, molalarını hatırlatır, sürüş boyunca sesl
 
 ### Videolar
 
-- [Tanıtım videosu (TR)](../../releases/download/v1.0.0/YolArkadasi-tanitim-TR.mp4) · 35 sn
-- [Kullanım videosu (TR)](../../releases/download/v1.0.0/YolArkadasi-kullanim-TR.mp4) · 6 adımda nasıl kullanılır, 35 sn
+- [Kullanım rehberi videosu (TR)](../../releases/download/v1.0.1/YolArkadasi_Kullanim_Rehberi_16x9_TR.mp4) · uygulamayı adım adım anlatır, 3 dk 27 sn
+- [Tanıtım filmi (TR)](../../releases/download/v1.0.1/YolArkadasi_Tanitim_90s_16x9_TR.mp4) · 90 sn
+- [Kısa tanıtım (TR)](../../releases/download/v1.0.1/YolArkadasi_Tanitim_30s_16x9_TR.mp4) · 30 sn
+
+Dikey (9:16, telefon ve Instagram için; kullanım rehberinin dikeyi 2 dk 56 sn) ve kare (1:1) sürümler [v1.0.1 sürüm sayfasında](../../releases/tag/v1.0.1).
 
 ### Kurulum
 
@@ -64,8 +67,11 @@ Yol Arkadaşı plans your route, reminds you to take breaks, gives voice directi
 
 ### Videos
 
-- [Promo video (EN)](../../releases/download/v1.0.0/YolArkadasi-promo-EN.mp4) · 35 s
-- [How-to video (EN)](../../releases/download/v1.0.0/YolArkadasi-how-to-EN.mp4) · 6 steps, 35 s
+- [User guide video (EN)](../../releases/download/v1.0.1/YolArkadasi_Kullanim_Rehberi_16x9_EN.mp4) · the app step by step, 3 min 27 s
+- [Promo film (EN)](../../releases/download/v1.0.1/YolArkadasi_Tanitim_90s_16x9_EN.mp4) · 90 s
+- [Short promo (EN)](../../releases/download/v1.0.1/YolArkadasi_Tanitim_30s_16x9_EN.mp4) · 30 s
+
+Vertical (9:16, for phones and Instagram; the vertical user guide is 2 min 56 s) and square (1:1) versions are on the [v1.0.1 release page](../../releases/tag/v1.0.1).
 
 ### Install
 
