@@ -48,7 +48,7 @@ export function RouteMap({road}:{road:Road}){
    </G>;})}
   </Svg>
   </View>
-  <Pressable onPress={()=>open('https://www.openstreetmap.org/copyright')}><T v="muted" style={{padding:4}}>Hesaplanan yol izi · © OpenStreetMap</T></Pressable>
+  <Pressable onPress={()=>open('https://www.openstreetmap.org/copyright')}><T v="muted" style={{padding:4}}>{L('Hesaplanan yol izi','Calculated route')} · © OpenStreetMap</T></Pressable>
  </View>;
 }
 

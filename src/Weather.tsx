@@ -63,7 +63,7 @@ export function LodgingRoute({road,timing,onChoose,disabled=false,online=true}:{
    const place=suggestion(event);
    if(!place)return null;
    return <View key={event.id} style={{gap:6,borderTopWidth:1,borderColor:c.line,paddingTop:10}}>
-    <T style={s.bold}>{i+1}. gece · {place.label}</T>
+    <T style={s.bold}>{L(`${i+1}. gece`,`Night ${i+1}`)} · {place.label}</T>
     <T v="small">{Math.round(place.distanceKm)}. km · {date(place.startAt)} {L('giriş','check-in')}</T>
     {event.morning&&<MorningSummary morning={event.morning} startAt={event.startAt} endAt={event.endAt} online={online}/>}
     {!disabled&&event.status!=='started'&&<Row>
