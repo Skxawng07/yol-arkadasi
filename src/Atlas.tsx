@@ -318,7 +318,7 @@ function Atlas(){
   }catch(e:any){setQuickError(e?.message||L('Rota hesaplanamadı.','Route could not be calculated.'));}
   finally{setQuickBusy(false);}
  }
- const quickRoute=(place:Place)=>routeFromHere(place.name,false,async here=>({...initialPlan(),destination:place.name,via:'',viaPlaces:[],originPlace:here,destinationPlace:await resolveSelection(place)}));
+ const quickRoute=(place:Place)=>routeFromHere(place.name,false,async here=>({...initialPlan(),destination:place.label,via:'',viaPlaces:[],originPlace:here,destinationPlace:await resolveSelection(place)}));
  // A saved plan or a past trip, ridden again from here: its stops and settings stay, its start, date and lodging picks do not.
  function startFromPlan(p:Plan){
   setTab('ride');

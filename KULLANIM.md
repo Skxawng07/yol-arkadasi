@@ -94,7 +94,7 @@ Bulunduğun yerden çıkıp aynı yere dönen bir tur için **Tur** sekmesini a�
 - **Günlük sürüş sınırı:** 6, 8 veya 10 saat.
 - **Konaklamadan sonra:** Sabah çıkış veya belirli süre.
 
-Altında hangi saatte, kaçıncı kilometrede mola ve konaklama vereceğin listelenir. Daha ayrıntılı düzenlemek için **Planla sekmesinde ayrıntılı düzenle**, hazırsan **Navigasyonu başlat**.
+Altında hangi saatte, kaçıncı kilometrede mola ve konaklama vereceğin listelenir. Sürüş gece yarısını geçecekse konaklama, gece yarısından sonraki ilk molaya konur; sabaha kadar sürüş planlanmaz. Daha ayrıntılı düzenlemek için **Planla sekmesinde ayrıntılı düzenle**, hazırsan **Navigasyonu başlat**.
 
 <p>
 <img src="docs/rehber/11-nereye-uzun.jpg" width="240" alt="Uzun yol özeti">

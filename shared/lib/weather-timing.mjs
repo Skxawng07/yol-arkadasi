@@ -1,7 +1,7 @@
 import {withRoadTimeFloor} from './tour-geometry.mjs';
 import {sectionProfile} from './road-profile.mjs';
 import {haversineKm,sampleRoad} from './route-sampling.mjs';
-import {departureMorning,morningKey} from './morning-departure.mjs';
+import {calendarDay,departureMorning,morningKey} from './morning-departure.mjs';
 import {L} from './i18n.mjs';
 export const DEFAULT_SPEEDS={straightKph:100,curvedKph:60};
 export const PLAN_SPEEDS={...DEFAULT_SPEEDS,method:'turkey',averageKph:75,lodgings:[]};
@@ -88,6 +88,7 @@ export function buildWeatherTiming(road,plan,lodgings=[],progress=null){
  const interval=(Number(plan.dailyHours)||0)*3600;
  const plannedNight=Number(plan.overnightHours)||0;
  let hour=Math.floor(driven/3600)+1, day=interval?Math.floor(driven/interval)+1:1;
+ let dayStart=departure;// when the current riding day began, to spot a ride running past midnight
  function morningEnd(event){
   if(!plan.morningDeparture||Number.isFinite(event.actualEndAt)||!road.geometry?.length)return event;
   const point=Number.isFinite(event.lat)&&Number.isFinite(event.lng)?event:
@@ -107,15 +108,20 @@ export function buildWeatherTiming(road,plan,lodgings=[],progress=null){
    const nextNight=includeNight&&interval&&plannedNight?day*interval:Infinity;
    const elapsed=Math.min(nextRest,nextNight), driveSeconds=startSec+elapsed-driven;
    if(driveSeconds>=until-.01||elapsed>=lastEnd-.01)break;
-   const night=nextNight<=nextRest;
-   if(night)day++;
+   const startAt=driveSeconds*1000+offset;
+   // The first break after midnight becomes the night stop, so nobody is planned to ride until dawn.
+   const late=nextRest<nextNight&&nextNight<Infinity&&calendarDay(startAt)>calendarDay(dayStart);
+   const night=nextNight<=nextRest||late;
+   if(late)day=elapsed/interval+1;
+   else if(night)day++;
    if(nextRest<=nextNight)hour++;
    const minutes=night?plannedNight*60:elapsed%14400===0?Number(plan.longMinutes)||40:Number(plan.hourlyMinutes)||15;
-   const startAt=driveSeconds*1000+offset,endAt=startAt+minutes*60000;
+   const endAt=startAt+minutes*60000;
    const event={id:(night?'night-':'break-')+elapsed,kind:night?'auto-night':'break',label:night?'Tahmini konaklama':elapsed%14400===0?'4 saatlik mola':'Saatlik mola',distanceKm:profile.kmAt(driveSeconds),driveSeconds,startAt,endAt,minutes};
    const scheduled=night?morningEnd(event):event;
    events.push(scheduled);
    offset=scheduled.endAt-driveSeconds*1000;
+   if(night)dayStart=scheduled.endAt;
   }
  };
  for(const lodging of anchors){
@@ -126,6 +132,7 @@ export function buildWeatherTiming(road,plan,lodgings=[],progress=null){
   const scheduled=morningEnd({...lodging,kind:'overnight',driveSeconds,requestedStartAt:lodging.startAt,startAt,endAt,arrival});
   events.push(scheduled);
   offset=Math.max(progress?arrival:0,scheduled.endAt)-driveSeconds*1000;
+  dayStart=scheduled.endAt;
   const elapsed=driven+driveSeconds-startSec;
   if(Math.abs(hour*3600-elapsed)<=.01)hour++;
   if(interval)day=elapsed/interval+1;
