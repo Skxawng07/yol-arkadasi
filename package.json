@@ -1,6 +1,6 @@
 {
   "name": "yolarkadasi-mobile",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "index.ts",
   "dependencies": {
     "@maplibre/maplibre-react-native": "^11.5.2",

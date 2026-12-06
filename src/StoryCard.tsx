@@ -1,26 +1,19 @@
 // A 9:16 ride story image (route drawing and numbers) to share to Instagram, WhatsApp status and the like.
 import {useRef,useState} from 'react';
 import {View} from 'react-native';
-import Svg,{Circle,Polyline} from 'react-native-svg';
 import {captureRef} from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import {avgKmh,longestStint,nightMs} from './ride-stats.mjs';
 import {L,locale} from '../shared/lib/i18n.mjs';
 import {rideTotal,stopMs} from './store';
 import {Btn,c,T} from './ui';
+import {RouteMap} from './parts';
 
 const W=300,H=W*16/9;
 const hm=(ms:number)=>{const m=Math.max(0,Math.floor(ms/60000));return `${Math.floor(m/60)} ${L('sa','h')} ${m%60} ${L('dk','min')}`;};
 
-// Route points ([lng,lat]) fitted into a box, keeping the map's proportions.
-function path(trip:any,box:number){
- const pts:number[][]=trip.track?.length>=2?trip.track.map((p:any)=>[p.lng,p.lat]):trip.plan?.route?.geometry||[];
- if(pts.length<2)return '';
- const cos=Math.cos(pts[0][1]*Math.PI/180),xs=pts.map(p=>p[0]*cos),ys=pts.map(p=>p[1]);
- const minX=Math.min(...xs),minY=Math.min(...ys),span=Math.max(Math.max(...xs)-minX,Math.max(...ys)-minY)||1;
- const k=(box-24)/span,ox=(box-(Math.max(...xs)-minX)*k)/2,oy=(box-(Math.max(...ys)-minY)*k)/2;
- return xs.map((x,i)=>`${(ox+(x-minX)*k).toFixed(1)},${(box-oy-(ys[i]-minY)*k).toFixed(1)}`).join(' ');
-}
+// Recorded GPS track as [lng,lat]; the planned route if nothing was recorded.
+const points=(trip:any):number[][]=>trip.track?.length>=2?trip.track.map((p:any)=>[p.lng,p.lat]):trip.plan?.route?.geometry||[];
 
 function Stat({label,value}:{label:string;value:string}){
  return <View style={{width:'33.3%',paddingVertical:4,paddingRight:4}}><T style={{color:'#ffffffaa',fontSize:8.5,letterSpacing:.5}}>{label}</T><T style={{color:'#fff',fontSize:14,fontWeight:'800'}}>{value}</T></View>;
@@ -28,8 +21,8 @@ function Stat({label,value}:{label:string;value:string}){
 
 export default function StoryCard({trip}:{trip:any}){
  const ref=useRef<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const MAP=150,line=path(trip,MAP),st=trip.stats||{},avg=avgKmh(trip);
- const ends=line?[line.split(' ')[0],line.split(' ').at(-1)!].map(p=>p.split(',').map(Number)):[];
+ const pts=points(trip),st=trip.stats||{},avg=avgKmh(trip);
+ const ends=pts.length>=2?[pts[0],pts.at(-1)!].map(([lng,lat])=>({lng,lat,place:''})):[];
  const end=trip.endedAt??Date.now(),breaks=(trip.events||[]).filter((e:any)=>e.type==='break').length,breakMs=stopMs(trip,'break',end);
  const night=nightMs(trip,end),x=trip.extras||{};
  const clock=(v:number)=>new Date(v).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
@@ -61,10 +54,7 @@ export default function StoryCard({trip}:{trip:any}){
    <View><T style={{color:c.orange,fontWeight:'800',letterSpacing:2,fontSize:12}}>YOL ARKADAŞI</T>
     <T numberOfLines={2} style={{color:'#fff',fontSize:20,fontWeight:'800'}}>{trip.plan.origin} → {trip.plan.destination}</T>
     <T style={{color:'#ffffffaa'}}>{new Date(trip.startedAt).toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'})} · {clock(trip.startedAt)} – {clock(end)}</T></View>
-   {line?<Svg width={MAP} height={MAP} style={{alignSelf:'center'}}>
-    <Polyline points={line} fill="none" stroke={c.orange} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round"/>
-    {ends.map(([x,y],i)=><Circle key={i} cx={x} cy={y} r={7} fill={i?c.orange:'#fff'} stroke={c.ink} strokeWidth={2}/>)}
-   </Svg>:<View style={{height:MAP}}/>}
+   {ends.length?<View style={{backgroundColor:'#fff',borderRadius:12}}><RouteMap road={{geometry:pts,stops:ends} as any}/></View>:<View/>}
    <View style={{flexDirection:'row',flexWrap:'wrap'}}>{stats.map(([l,v])=><Stat key={l} label={l} value={v}/>)}</View>
   </View>
   <Btn kind="primary" title={busy?L('Hazırlanıyor…','Preparing…'):L('Hikâye kartını paylaş','Share story card')} disabled={busy} onPress={()=>void share()}/>
