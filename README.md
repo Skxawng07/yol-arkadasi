@@ -12,6 +12,10 @@ Motosiklet sürücüleri için Android yol asistanı · An Android road companio
 
 Yol Arkadaşı rotanı planlar, molalarını hatırlatır, sürüş boyunca sesli yol tarifi verir ve kaza algılarsa acil kişilerine konumunu gönderir. Uygulama Türkçe ve İngilizce kullanılabilir; dil ilk açılışta seçilir, sonra ana sayfadan değiştirilebilir.
 
+### Kullanım rehberi
+
+[Ekran görüntüleriyle adım adım kullanım rehberi](KULLANIM.md)
+
 ### Videolar
 
 - [Tanıtım videosu (TR)](../../releases/download/v1.0.0/YolArkadasi-tanitim-TR.mp4) · 35 sn
@@ -53,6 +57,10 @@ Yol Arkadaşı rotanı planlar, molalarını hatırlatır, sürüş boyunca sesl
 ## English
 
 Yol Arkadaşı plans your route, reminds you to take breaks, gives voice directions while you ride and texts your location to your emergency contacts after a crash. The app works in Turkish and English; you pick the language on first launch and can change it later on the home screen.
+
+### User guide
+
+[Step-by-step guide with screenshots (Turkish screens)](KULLANIM.md)
 
 ### Videos
 

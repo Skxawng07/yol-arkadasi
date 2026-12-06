@@ -1,7 +1,7 @@
 import {withRoadTimeFloor} from './tour-geometry.mjs';
 import {sectionProfile} from './road-profile.mjs';
 import {haversineKm,sampleRoad} from './route-sampling.mjs';
-import {morningKey,morningWindow} from './morning-departure.mjs';
+import {departureMorning,morningKey} from './morning-departure.mjs';
 import {L} from './i18n.mjs';
 export const DEFAULT_SPEEDS={straightKph:100,curvedKph:60};
 export const PLAN_SPEEDS={...DEFAULT_SPEEDS,method:'turkey',averageKph:75,lodgings:[]};
@@ -93,7 +93,7 @@ export function buildWeatherTiming(road,plan,lodgings=[],progress=null){
   const point=Number.isFinite(event.lat)&&Number.isFinite(event.lng)?event:
    sampleRoad(road.geometry,35,road.totalKm,[{distanceKm:event.distanceKm}]).points.find(p=>Math.abs(p.distanceKm-event.distanceKm)<.001);
   if(!point)return event;
-  const window=morningWindow(event.startAt,point.lat,point.lng);
+  const window=departureMorning(event.startAt,point.lat,point.lng);
   if(!Number.isFinite(window.earliest))return event;
   const morning={...window,lat:point.lat,lng:point.lng};
   const advice=plan.morningAdvice?.[morningKey({...event,...morning})];

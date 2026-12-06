@@ -574,7 +574,7 @@ function Atlas(){
      <T style={[s.bold,chosen?.id===t.id?{color:c.orange}:{}]}>{t.plan.origin} → {t.plan.destination}</T><T v="muted">{dt(t.startedAt)} · {duration(t.drivingMs)} {L('sürüş','riding')}{t.stats?.km?' · '+t.stats.km.toFixed(0)+' km':''} {t.demo?'· DEMO':''}</T></Pressable>)}</Card>
     {chosen&&<Card><T v="eyebrow">{chosen.demo?L('DEMO KAYDI','DEMO RECORD'):L('TAMAMLANAN YOLCULUK','COMPLETED TRIP')}</T><T v="h2">{chosen.plan.origin} → {chosen.plan.destination}</T>
      <Row><Btn title={L('Paylaş','Share')} icon={icon(Share2,c.ink,16)} onPress={()=>openShare(chosen)}/>{!chosen.demo&&<Btn title={L('Hikâye kartı','Story card')} onPress={()=>{setStoryTrip(chosen);setModal('story');}}/>}<Btn kind="danger" title={L('Sil','Delete')} icon={icon(Trash2,c.danger,16)} onPress={()=>{setDeleteTarget(chosen);setModal('delete');}}/></Row>
-     {chosen.plan.free?chosen.track.length>=2&&<RouteMap road={{geometry:chosen.track.map((p:any)=>[p.lng,p.lat]),stops:[]} as any}/>:<RouteArt plan={chosen.plan}/>}
+     {chosen.plan.free?chosen.track.length>=2&&<RouteMap road={{geometry:chosen.track.map((p:any)=>[p.lng,p.lat]),stops:[]} as any} caption={L('Kaydedilen GPS izi','Recorded GPS track')}/>:<RouteArt plan={chosen.plan}/>}
      <TimeTotals ride={chosen} now={chosen.endedAt}/><RideStats ride={chosen}/><MoreStats ride={chosen} now={chosen.endedAt}/><Line label={L('GPS noktası','GPS points')} value={chosen.track.length}/>
      <Line label={L('Başlangıç – bitiş','Start – finish')} value={time(chosen.startedAt)+' – '+time(chosen.endedAt)}/>
      <T v="muted">{dt(chosen.startedAt,true)} — {dt(chosen.endedAt,true)}</T>

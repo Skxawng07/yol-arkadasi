@@ -24,6 +24,13 @@ export function morningWindow(startAt,lat,lng){
  return {sunrise,sunset,earliest:sunrise+30*60000,noon:day+12*HOUR};
 }
 
+// The morning to leave after a night stop: the same day's when the stop starts after midnight and
+// still leaves 4 hours of rest before it, otherwise the next day's.
+export function departureMorning(startAt,lat,lng){
+ const same=morningWindow(startAt-DAY,lat,lng);
+ return same.earliest-startAt>=4*HOUR?same:morningWindow(startAt,lat,lng);
+}
+
 export function morningKey({id,lat,lng,earliest,distanceKm}){
  return [id,lat.toFixed(5),lng.toFixed(5),earliest,distanceKm.toFixed(3)].join('/');
 }

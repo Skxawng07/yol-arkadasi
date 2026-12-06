@@ -18,7 +18,7 @@ function mercator([lng,lat]:number[],world:number){
  return [(lng+180)/360*world,(1-y/Math.PI)*world/2];
 }
 // Same OSM tile drawing as the web RouteMap, through react-native-svg.
-export function RouteMap({road}:{road:Road}){
+export function RouteMap({road,caption}:{road:Road;caption?:string}){
  const [width,setWidth]=useState(0);
  const normalized=road.geometry.map(point=>mercator(point,1));
  const xs=normalized.map(p=>p[0]),ys=normalized.map(p=>p[1]);
@@ -48,7 +48,7 @@ export function RouteMap({road}:{road:Road}){
    </G>;})}
   </Svg>
   </View>
-  <Pressable onPress={()=>open('https://www.openstreetmap.org/copyright')}><T v="muted" style={{padding:4}}>{L('Hesaplanan yol izi','Calculated route')} · © OpenStreetMap</T></Pressable>
+  <Pressable onPress={()=>open('https://www.openstreetmap.org/copyright')}><T v="muted" style={{padding:4}}>{caption??L('Hesaplanan yol izi','Calculated route')} · © OpenStreetMap</T></Pressable>
  </View>;
 }
 

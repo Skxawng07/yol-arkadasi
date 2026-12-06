@@ -4,7 +4,7 @@ import {useEffect,useState} from 'react';
 import type {Road} from '../lib/routing';
 import {resilientForecastBatch,type forecastFromData} from '../lib/weather';
 import {weatherWarnings,buildWeatherTiming,projectLodging} from '../lib/weather-timing.mjs';
-import {morningKey,morningWindow} from '../lib/morning-departure.mjs';
+import {departureMorning,morningKey} from '../lib/morning-departure.mjs';
 import {sampleRoad} from '../lib/route-sampling.mjs';
 import {L} from '../lib/i18n.mjs';
 
@@ -27,7 +27,7 @@ export function activeMorningStop(ride:any,road:Road|undefined):MorningStop|null
 }
 
 function makeActiveStop(startAt:number,location:{lat:number;lng:number},distanceKm:number){
- return {id:'active-'+startAt,startAt,distanceKm,morning:{...morningWindow(startAt,location.lat,location.lng),lat:location.lat,lng:location.lng}};
+ return {id:'active-'+startAt,startAt,distanceKm,morning:{...departureMorning(startAt,location.lat,location.lng),lat:location.lat,lng:location.lng}};
 }
 
 export function morningAdviceKey(stay:MorningStop){

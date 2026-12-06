@@ -54,7 +54,7 @@ export default function StoryCard({trip}:{trip:any}){
    <View><T style={{color:c.orange,fontWeight:'800',letterSpacing:2,fontSize:12}}>YOL ARKADAŞI</T>
     <T numberOfLines={2} style={{color:'#fff',fontSize:20,fontWeight:'800'}}>{trip.plan.origin} → {trip.plan.destination}</T>
     <T style={{color:'#ffffffaa'}}>{new Date(trip.startedAt).toLocaleDateString(locale(),{day:'numeric',month:'long',year:'numeric'})} · {clock(trip.startedAt)} – {clock(end)}</T></View>
-   {ends.length?<View style={{backgroundColor:'#fff',borderRadius:12}}><RouteMap road={{geometry:pts,stops:ends} as any}/></View>:<View/>}
+   {ends.length?<View style={{backgroundColor:'#fff',borderRadius:12}}><RouteMap road={{geometry:pts,stops:ends} as any} caption={trip.track?.length>=2?L('Kaydedilen GPS izi','Recorded GPS track'):undefined}/></View>:<View/>}
    <View style={{flexDirection:'row',flexWrap:'wrap'}}>{stats.map(([l,v])=><Stat key={l} label={l} value={v}/>)}</View>
   </View>
   <Btn kind="primary" title={busy?L('Hazırlanıyor…','Preparing…'):L('Hikâye kartını paylaş','Share story card')} disabled={busy} onPress={()=>void share()}/>
