@@ -117,7 +117,7 @@ export function buildWeatherTiming(road,plan,lodgings=[],progress=null){
    if(nextRest<=nextNight)hour++;
    const minutes=night?plannedNight*60:elapsed%14400===0?Number(plan.longMinutes)||40:Number(plan.hourlyMinutes)||15;
    const endAt=startAt+minutes*60000;
-   const event={id:(night?'night-':'break-')+elapsed,kind:night?'auto-night':'break',label:night?'Tahmini konaklama':elapsed%14400===0?'4 saatlik mola':'Saatlik mola',distanceKm:profile.kmAt(driveSeconds),driveSeconds,startAt,endAt,minutes};
+   const event={id:(night?'night-':'break-')+elapsed,kind:night?'auto-night':'break',label:night?L('Tahmini konaklama','Estimated overnight stay'):elapsed%14400===0?L('4 saatlik mola','4-hour break'):L('Saatlik mola','Hourly break'),distanceKm:profile.kmAt(driveSeconds),driveSeconds,startAt,endAt,minutes};
    const scheduled=night?morningEnd(event):event;
    events.push(scheduled);
    offset=scheduled.endAt-driveSeconds*1000;
