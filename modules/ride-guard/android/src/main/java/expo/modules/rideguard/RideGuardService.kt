@@ -36,6 +36,7 @@ import android.speech.tts.TextToSpeech
 import android.telephony.SmsManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.HandlerCompat
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileWriter
@@ -56,6 +57,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     const val ACTION_SEND = "expo.modules.rideguard.SEND"
     const val ACTION_CANCEL = "expo.modules.rideguard.CANCEL"
     const val ACTION_TEST = "expo.modules.rideguard.TEST"
+    const val ACTION_TEST_SMS = "expo.modules.rideguard.TEST_SMS"
     private const val ACTION_SENT = "expo.modules.rideguard.SMS_SENT"
     private const val SMS_TRIES = 10
     private const val CH_RUN = "ride-guard"
@@ -90,23 +92,40 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
   private var wakeAt = 0L
   private var ringtone: Ringtone? = null
   private var log: BufferedWriter? = null
-  // Emergency SMS in flight: who still has to get it, how many parts are unconfirmed, who failed this round.
-  private var smsTo = listOf<String>()
+  // Emergency SMS: the bookkeeping is in SmsTracker (unit tested); the service sends and keeps the timers.
   private var smsText = ""
-  private var smsLeft = 0
-  private var smsTries = 0
-  private val smsFailed = mutableSetOf<Int>()
-  private val retrying get() = smsTo.isNotEmpty()
+  private var smsSpoke = false
+  private val smsToken = Any()// tags every SMS timer, so cancelling removes them all
+  private val sms = SmsTracker(SMS_TRIES,
+    send = { n, attempt -> sendSms(n, attempt, smsText, test = false) },
+    later = { ms, action -> HandlerCompat.postDelayed(handler, { action() }, smsToken, ms) },
+    onRetry = { left ->
+      report(t("SMS $left kişiye henüz gönderilemedi, sinyal olmayabilir. Yeniden deneniyor. Gerekirse 112’yi ara. Durdurmak için bildirimdeki İptal’e bas.",
+        "The SMS has not reached $left contact(s) yet, maybe no signal. Trying again. Call 112 if needed. Press Cancel in the notification to stop."), retry = true, quiet = smsSpoke)
+      smsSpoke = true// spoken once; later retries only update the screen and the notification
+    },
+    onDone = { reached, gaveUp ->
+      handler.removeCallbacksAndMessages(smsToken)
+      report(if (gaveUp == 0) t("Konumun SMS ile gönderildi ($reached kişi).", "Your location was texted ($reached contact(s)).")
+        else t("SMS $reached kişiye gönderildi, $gaveUp kişiye $SMS_TRIES denemede gönderilemedi. 112’yi ara.", "The SMS reached $reached contact(s); $gaveUp could not be reached in $SMS_TRIES tries. Call 112."))
+    })
+  // A real test SMS, sent once to every contact and clearly marked as a test; no retries.
+  private var testText = ""
+  private val testSms = SmsTracker(1,
+    send = { n, attempt -> sendSms(n, attempt, testText, test = true) },
+    later = { ms, action -> HandlerCompat.postDelayed(handler, { action() }, smsToken, ms) },
+    onRetry = {},
+    onDone = { reached, failed ->
+      report(if (failed == 0) t("Deneme SMS'i $reached kişiye gitti. Acil durumda mesajın bu kişilere ulaşır.", "The test SMS reached $reached contact(s). In an emergency your message reaches them.")
+        else t("Deneme SMS'i $reached kişiye gitti, $failed kişiye gidemedi. Numaraları ve hattının SMS gönderebildiğini kontrol et.", "The test SMS reached $reached contact(s); $failed could not be reached. Check the numbers and that your line can send SMS."), wasTest = true)
+    })
+  private val retrying get() = sms.active
   private val smsResult = object : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-      if (smsLeft <= 0) return
-      if (resultCode != Activity.RESULT_OK) smsFailed.add(i.getIntExtra("i", -1))
-      if (--smsLeft == 0) smsDone()
+      val tracker = if (i.getBooleanExtra("test", false)) testSms else sms
+      tracker.result(i.getStringExtra("n") ?: return, i.getIntExtra("attempt", -1), resultCode == Activity.RESULT_OK)
     }
   }
-  // Some phones never report a result; no answer in 90 s counts as not sent.
-  private val smsTimeout = Runnable { if (smsLeft > 0) { smsLeft = 0; smsFailed.addAll(smsTo.indices); smsDone() } }
-  private val smsRetry = Runnable { if (retrying) dispatch() }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -134,16 +153,17 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
       ACTION_SEND -> if (detector.phase == Phase.ALERT) send(auto = false)
       ACTION_CANCEL -> cancel(null)
       ACTION_TEST -> if (ensureRunning()) { test = true; alert(System.currentTimeMillis(), forced = true) }
+      ACTION_TEST_SMS -> if (ensureRunning()) sendTestSms()
       else -> ensureRunning()
     }
     // Not restarted by the system: closing the app ends the ride's sensing; reopening it starts it again.
     return START_NOT_STICKY
   }
 
-  // Swiping the app away stops sensing and GPS, except during a crash alarm, whose automatic message must still go out.
+  // Swiping the app away stops everything: sensing, GPS, a crash alarm and SMS retries (the user's choice).
   override fun onTaskRemoved(rootIntent: Intent?) {
     RideGuardState.setClosed(this, true)
-    if (detector.phase != Phase.ALERT && !retrying) stopSelf()
+    stopSelf()
     super.onTaskRemoved(rootIntent)
   }
 
@@ -195,6 +215,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     openLog(false)
     notes.cancel(ID_ALARM)
     RideGuardState.lean = null
+    RideGuardState.crash = mapOf("phase" to "idle")// reopening the app must not bring back an alarm that was swiped away
     running = false
     super.onDestroy()
   }
@@ -244,7 +265,10 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     override fun run() {
       val now = System.currentTimeMillis()
       // A ride can last days (overnight stays included): renew the 14 h wake lock every hour so sensing never lapses.
-      if (now - wakeAt >= 60 * 60_000L) { wake?.acquire(14 * 60 * 60_000L); wakeAt = now }
+      if (now - wakeAt >= 60 * 60_000L) {
+        wake?.acquire(14 * 60 * 60_000L); wakeAt = now
+        if (log != null && logFile(this@RideGuardService).length() > 20_000_000L) openLog(true)
+      }
       handle(detector.tick(now), now)
       if (detector.phase == Phase.ALERT) {
         RideGuardState.publishCrash(body("alert", now))
@@ -322,12 +346,16 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle().apply { putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM) }, "ride-guard")
   }
 
-  private fun message(auto: Boolean): String {
+  private fun where(): String {
     val l = lastLocation ?: try { (getSystemService(LOCATION_SERVICE) as LocationManager).getLastKnownLocation(LocationManager.GPS_PROVIDER) } catch (_: Exception) { null }
-    val where = l?.let {
+    return l?.let {
       String.format(Locale.US, t("Son konumum", "My last location") + ": https://maps.google.com/?q=%.6f,%.6f (%s)", it.latitude, it.longitude,
         SimpleDateFormat("HH:mm", Locale("tr", "TR")).format(Date(it.time)))
     } ?: t("Konum alınamadı.", "Location unavailable.")
+  }
+
+  private fun message(auto: Boolean): String {
+    val where = where()
     config?.message?.trim()?.takeIf { it.isNotEmpty() }?.let { return "$it $where" }
     return t("Yol Arkadaşı ${if (auto) "otomatik " else ""}acil durum mesajı: Motosikletle kaza geçirmiş olabilirim. $where",
       "Yol Arkadaşı ${if (auto) "automatic " else ""}emergency message: I may have had a motorcycle crash. $where")
@@ -343,43 +371,41 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
       wasTest -> report(t("Deneme tamamlandı, SMS gönderilmedi. Gerçek bir kazada şu mesaj ${c.contacts.size} kişiye gidecekti: $text", "Test finished, no SMS sent. In a real crash this message would go to ${c.contacts.size} contact(s): $text"), wasTest = true)
       c.contacts.isEmpty() -> report(t("Acil kişi kayıtlı değil, mesaj gönderilemedi. Gerekirse 112’yi ara.", "No emergency contacts saved, the message could not be sent. Call 112 if needed."))
       checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED -> report(t("SMS izni yok, mesaj gönderilemedi. Gerekirse 112’yi ara.", "No SMS permission, the message could not be sent. Call 112 if needed."))
-      else -> { smsTo = c.contacts; smsText = text; smsTries = 0; dispatch() }
-    }
-  }
-
-  // Sends to everyone in smsTo; the phone reports each part through smsResult.
-  @Suppress("DEPRECATION")
-  private fun dispatch() {
-    smsTries++; smsFailed.clear(); smsLeft = 0
-    RideGuardState.publishCrash(mapOf("phase" to "sending"))
-    val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else SmsManager.getDefault()
-    val parts = sms.divideMessage(smsText)
-    for ((i, n) in smsTo.withIndex()) {
-      val sent = PendingIntent.getBroadcast(this, 100 + i, Intent(ACTION_SENT).setPackage(packageName).putExtra("i", i), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-      try { smsLeft += parts.size; sms.sendMultipartTextMessage(n, null, parts, ArrayList(List(parts.size) { sent }), null) }
-      catch (_: Exception) { smsLeft -= parts.size; smsFailed.add(i) }
-    }
-    if (smsLeft == 0) smsDone() else handler.postDelayed(smsTimeout, 90_000)
-  }
-
-  private fun smsDone() {
-    handler.removeCallbacks(smsTimeout)
-    val total = config?.contacts?.size ?: smsTo.size
-    val failed = smsTo.filterIndexed { i, _ -> i in smsFailed }
-    when {
-      failed.isEmpty() -> { smsTo = listOf(); report(t("Konumun SMS ile gönderildi ($total kişi).", "Your location was texted ($total contact(s)).")) }
-      smsTries >= SMS_TRIES -> { smsTo = listOf(); report(t("SMS $SMS_TRIES denemede ${failed.size} kişiye gönderilemedi. 112’yi ara.", "The SMS could not reach ${failed.size} contact(s) in $SMS_TRIES tries. Call 112.")) }
       else -> {
-        smsTo = failed
-        report(t("SMS ${failed.size} kişiye gönderilemedi, sinyal olmayabilir. 1 dakika sonra yeniden denenecek. Gerekirse 112’yi ara. Durdurmak için bildirimdeki İptal’e bas.",
-          "The SMS could not reach ${failed.size} contact(s), maybe no signal. It will be tried again in 1 minute. Call 112 if needed. Press Cancel in the notification to stop."), retry = true)
-        handler.postDelayed(smsRetry, 60_000)
+        smsText = text; smsSpoke = false
+        RideGuardState.publishCrash(mapOf("phase" to "sending"))
+        sms.start(c.contacts)
       }
     }
   }
 
+  private fun sendTestSms() {
+    val c = config ?: return
+    when {
+      c.contacts.isEmpty() -> report(t("Acil kişi kayıtlı değil, deneme SMS'i gönderilmedi.", "No emergency contacts saved, no test SMS sent."), wasTest = true)
+      checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED -> report(t("SMS izni yok, deneme SMS'i gönderilmedi.", "No SMS permission, no test SMS sent."), wasTest = true)
+      sms.active || testSms.active -> {}
+      else -> {
+        testText = t("Yol Arkadaşı DENEME mesajı: Kaza yok, her şey yolunda. Acil durumda konumum bu şekilde gelecek. ${where()}",
+          "Yol Arkadaşı TEST message: No crash, all is well. In an emergency my location will come like this. ${where()}")
+        testSms.start(c.contacts)
+      }
+    }
+  }
+
+  // Texts one contact; the phone reports each part through smsResult. Returns the number of parts, or null if it threw.
+  @Suppress("DEPRECATION")
+  private fun sendSms(n: String, attempt: Int, text: String, test: Boolean): Int? = try {
+    val manager = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+    val parts = manager.divideMessage(text)
+    // A request code per attempt (test ones apart): reusing one would overwrite the extras of an earlier attempt's unanswered parts.
+    val sent = PendingIntent.getBroadcast(this, if (test) 1_000_000 + attempt else attempt, Intent(ACTION_SENT).setPackage(packageName).putExtra("n", n).putExtra("attempt", attempt).putExtra("test", test), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    manager.sendMultipartTextMessage(n, null, parts, ArrayList(List(parts.size) { sent }), null)
+    parts.size
+  } catch (_: Exception) { null }
+
   // The outcome as a notification, spoken, and on the app's alert screen.
-  private fun report(result: String, wasTest: Boolean = false, retry: Boolean = false) {
+  private fun report(result: String, wasTest: Boolean = false, retry: Boolean = false, quiet: Boolean = false) {
     val n = NotificationCompat.Builder(this, CH_ALARM)
       .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle(t("Acil durum mesajı", "Emergency message"))
       .setContentText(result).setStyle(NotificationCompat.BigTextStyle().bigText(result))
@@ -387,13 +413,13 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     if (retry) n.addAction(0, t("İptal", "Cancel"), pending(ACTION_CANCEL, 3))
     openApp()?.let { n.setContentIntent(it) }
     notes.notify(ID_ALARM, n.build())
-    speak(if (wasTest) t("Deneme tamamlandı.", "Test finished.") else result)
-    RideGuardState.publishCrash(mapOf("phase" to "sent", "result" to result, "test" to wasTest))
+    if (!quiet) speak(if (wasTest) t("Deneme tamamlandı.", "Test finished.") else result)
+    RideGuardState.publishCrash(mapOf("phase" to "sent", "result" to result, "test" to wasTest, "retry" to retry))
   }
 
   private fun cancel(say: String?) {
     if (detector.phase == Phase.IDLE && !alarmShown && !retrying) return
-    smsTo = listOf(); smsLeft = 0; handler.removeCallbacks(smsRetry); handler.removeCallbacks(smsTimeout)
+    sms.cancel(); handler.removeCallbacksAndMessages(smsToken)
     detector.reset(); alarmShown = false; test = false
     ringtone?.stop(); tts?.stop()
     notes.cancel(ID_ALARM)
@@ -407,7 +433,7 @@ class RideGuardService : Service(), SensorEventListener, LocationListener {
     log = null
     if (!on) return
     val f = logFile(this)
-    if (f.length() > 20_000_000L) f.delete()// ~12 riding hours at 10 rows/s; starts over instead of filling the phone
+    if (f.length() > 20_000_000L) f.delete()// ~12 h at 10 rows/s; checked at start and hourly, starts over instead of filling the phone
     val fresh = !f.exists()
     log = BufferedWriter(FileWriter(f, true)).also { if (fresh) it.write("zaman,hiz_kmh,ivme_ms2,donus_rads,egim_derece,yatis_derece,durum\n") }
   }

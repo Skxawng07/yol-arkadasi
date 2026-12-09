@@ -3,7 +3,7 @@
 import {requireOptionalNativeModule} from 'expo';
 
 export type GuardConfig={contacts:string[];mount:'bar'|'tank';g0?:number[]|null;crash:boolean;log:boolean;autoSendMs:number;lang?:string;message?:string};
-export type GuardCrash={phase:'idle'|'alert'|'sent';stillMs?:number;autoSendMs?:number;result?:string;test?:boolean;reason?:string};
+export type GuardCrash={phase:'idle'|'alert'|'sent';stillMs?:number;autoSendMs?:number;result?:string;test?:boolean;reason?:string;retry?:boolean};
 type Sub={remove():void};
 type RideGuardModule={
  start(config:GuardConfig):void;
@@ -11,6 +11,7 @@ type RideGuardModule={
  sendNow():void;
  cancel():void;
  test():void;
+ testSms():void;
  status():{crash:GuardCrash;lean:number|null;maxLeanL:number;maxLeanR:number};
  logPath():string|null;
  appClosed():boolean;

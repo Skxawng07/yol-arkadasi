@@ -2,11 +2,12 @@
   "expo": {
     "name": "Yol Arkadaşı",
     "slug": "yol-arkadasi",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "android": {
+      "versionCode": 3,
       "package": "com.yolarkadasi.app",
       "adaptiveIcon": {
         "backgroundColor": "#283C38",

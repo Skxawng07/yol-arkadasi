@@ -143,7 +143,7 @@ Molada iken **Devam et** ile sürüşe dönersin.
 - **Kaydetmeden iptal et:** Hiçbir şey kaydedilmez.
 - **Sürüşe dön:** Vazgeçersin.
 
-Uygulamayı son uygulamalar listesinden kaydırarak kapatırsan GPS de durur; arka planda konum almaya devam etmez.
+Uygulamayı son uygulamalar listesinden kaydırarak kapatırsan GPS, kaza algılama ve otomatik acil SMS de durur; arka planda hiçbiri çalışmaz. Sürüş sırasında uygulamayı kapatma, alta al: alta alınca hepsi çalışmaya devam eder.
 
 <img src="docs/rehber/18-bitir.jpg" width="240" alt="Sürüşü bitirme penceresi">
 
@@ -172,6 +172,7 @@ Sürüş sekmesinin altındaki **Güvenlik ve yatış açısı** kartında:
 3. **Kaza algılama açık** kutusu işaretliyse, darbe veya devrilmeden sonra motor durur ve yan yatmış kalırsa alarm çalar. **İyiyim, iptal** demezsen acil kişilerine SMS gider.
 4. **Acil kişiler** alanına numaraları virgülle ayırarak yaz. İstersen kendi mesajını yaz; boş bırakırsan hazır mesaj gider. Mesajın sonuna konum bağlantın her zaman eklenir. **Acil kişileri ve mesajı kaydet**e dokun; SMS izni burada istenir.
 5. **Kaza uyarısını dene** ile alarmı deneyebilirsin; denemede SMS gönderilmez.
+6. **Deneme SMS’i gönder** acil kişilerine gerçek bir SMS gönderir: “Yol Arkadaşı DENEME mesajı: Kaza yok, her şey yolunda.” diye başlar ve konum bağlantını içerir. Göndermeden önce onay ister; operatörün ücret alabilir. Sonuçta kaç kişiye gittiğini görürsün. Gidemeyen olursa numarayı ve hattının SMS gönderebildiğini kontrol et.
 
 <img src="docs/rehber/21-guvenlik.jpg" width="240" alt="Güvenlik ve yatış açısı kartı">
 

@@ -17,7 +17,7 @@ export const safety=():Safety=>({crash:true,contacts:'',mount:'bar',...load().sa
 export const setSafety=(patch:Partial<Safety>)=>{update(s=>({...s,safety:{...safety(),...patch}}));if(guardOn)guard?.start(guardConfig());};
 export const contactList=(text:string)=>text.split(/[,;\n]+/).map(n=>n.replace(/[^\d+]/g,'')).filter(n=>n.replace(/\D/g,'').length>=7);
 
-type Crash={phase:'idle'|'alert'|'sending'|'sent';at:number;stillMs:number;result:string;test?:boolean};
+type Crash={phase:'idle'|'alert'|'sending'|'sent';at:number;stillMs:number;result:string;test?:boolean;retry?:boolean};
 type Snap={lean:number|null;crash:Crash};
 let snap:Snap={lean:null,crash:{phase:'idle',at:0,stillMs:0,result:''}};
 const listeners=new Set<()=>void>();
@@ -32,7 +32,7 @@ function startGuard(){
  if(!guard)return;
  if(!guardSubs.length)guardSubs=[
   guard.addListener('onLean',e=>{lean=e.lean;publish({lean:e.lean});saveLean(e.maxLeanL,e.maxLeanR);}),
-  guard.addListener('onCrash',e=>publish({crash:{phase:e.phase,at:Date.now(),stillMs:e.stillMs||0,result:e.result||'',test:e.test}})),
+  guard.addListener('onCrash',e=>publish({crash:{phase:e.phase,at:Date.now(),stillMs:e.stillMs||0,result:e.result||'',test:e.test,retry:e.retry}})),
  ];
  guard.start(guardConfig());guardOn=true;
  // The app may have been reopened by the alarm itself: show what the service is in the middle of.
@@ -173,6 +173,8 @@ export function testCrash(){
  publish({crash:{phase:'alert',at:Date.now(),stillMs:0,result:'',test:true}});
  tick();
 }
+// A real SMS to every contact, marked as a test; the result comes back like a crash message's.
+export function testSms(){if(!guard)return;if(!guardOn)startGuard();guard.testSms();}
 export const logPath=()=>guard?.logPath()??null;
 
 export async function askSmsPermission(){

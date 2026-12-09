@@ -1,9 +1,9 @@
 // Safety settings (crash alarm, emergency contacts, phone mount, lean calibration) and the crash alarm screen.
 import {useState} from 'react';
-import {Modal,Platform,View} from 'react-native';
+import {Alert,Modal,Platform,View} from 'react-native';
 import * as Sharing from 'expo-sharing';
 import {ShieldAlert} from 'lucide-react-native';
-import {AUTO_SEND_MS,askSmsPermission,calibrate,cancelCrash,closeCrash,contactList,defaultCrashText,logPath,sendCrash,setSafety,testCrash,useMotion} from './motionSensors';
+import {AUTO_SEND_MS,askSmsPermission,calibrate,cancelCrash,closeCrash,contactList,defaultCrashText,logPath,sendCrash,setSafety,testCrash,testSms,useMotion} from './motionSensors';
 import {guard} from '../modules/ride-guard';
 import {useStore} from './store';
 import {Btn,c,Card,Check,Choice,Field,open,Row,T} from './ui';
@@ -22,6 +22,14 @@ export function SafetyCard({riding}:{riding:boolean}){
   const direct=await askSmsPermission().catch(()=>false);
   setMsg(L(`${n} acil kişi kaydedildi. `,`${n} emergency contact(s) saved. `)+(direct?L('Mesaj otomatik gönderilebilir.','The message can be sent automatically.'):L('SMS izni yok: mesaj uygulaması açılır, gönder’e dokunmak gerekir.','No SMS permission: the messaging app opens and you need to tap send.')));
  }
+ // Real SMS: asked first, since it reaches people and the operator may charge for it.
+ function confirmTestSms(){
+  const n=contactList(s.contacts).length;
+  Alert.alert(L('Deneme SMS’i','Test SMS'),L(`${n} acil kişiye “Yol Arkadaşı DENEME mesajı: Kaza yok, her şey yolunda.” diye başlayan, konum bağlantılı bir SMS gidecek. Operatörün ücret alabilir.`,`An SMS starting “Yol Arkadaşı TEST message: No crash, all is well.” with your location link will go to ${n} emergency contact(s). Your operator may charge for it.`),[
+   {text:L('Vazgeç','Cancel'),style:'cancel'},
+   {text:L('Gönder','Send'),onPress:async()=>{if(!await askSmsPermission().catch(()=>false)){setMsg(L('SMS izni olmadan deneme SMS’i gönderilemez.','A test SMS needs the SMS permission.'));return;}testSms();setMsg(L('Deneme SMS’i gönderiliyor, sonuç birazdan çıkacak.','Sending the test SMS, the result will show shortly.'));}},
+  ]);
+ }
  return <Card>
   <Row><ShieldAlert color={c.orange} size={20}/><T v="h3">{L('Güvenlik ve yatış açısı','Safety and lean angle')}</T></Row>
   {riding&&!!s.g0&&lean!=null&&<View style={{alignItems:'center'}}><T v="eyebrow">{L('YATIŞ AÇISI','LEAN ANGLE')}</T>
@@ -36,6 +44,7 @@ export function SafetyCard({riding}:{riding:boolean}){
   {!message.trim()&&<T v="muted">“{defaultCrashText()} {L('Son konumum','My last location')}: https://maps.google.com/?q=…”</T>}
   <Btn title={L('Acil kişileri ve mesajı kaydet','Save emergency contacts and message')} onPress={()=>void saveContacts()}/>
   <Btn title={L('Kaza uyarısını dene · SMS gönderilmez','Test the crash alert · no SMS is sent')} onPress={testCrash}/>
+  {!!guard&&contactList(s.contacts).length>0&&<Btn title={L('Deneme SMS’i gönder','Send a test SMS')} onPress={confirmTestSms}/>}
   {!!msg&&<T v="small" role="alert">{msg}</T>}
   <T v="muted">{L(`Darbe, ani dönüş ya da devrilmeden sonra motor kayıp durursa ve yan yatmış kalırsa kaza uyarısı çıkar. Sürüşe devam edersen uyarı kendiliğinden kapanır. Gönder’e basarsan konumun SMS ile gider. Ne Gönder’e ne İptal’e basılmaz ve telefon ${AUTO_SEND_MS/60000} dakika hareketsiz kalırsa mesaj kendiliğinden gönderilir.`,`If the bike stops and stays on its side after an impact, a sudden spin or a fall, a crash alert appears. It closes by itself if you ride on. Press Send to text your location. If neither Send nor Cancel is pressed and the phone stays still for ${AUTO_SEND_MS/60000} minutes, the message is sent automatically.`)}</T>
   <T v="muted">{guard?L('Ekran kapalı ve telefon kilitliyken de çalışır. Sürüş sırasında uygulama kilit ekranının üstünde açılır.','Works with the screen off and the phone locked too. During a ride the app opens over the lock screen.'):Platform.OS==='ios'?L('iPhone’da sensörler yalnızca uygulama ekranda açıkken çalışır.','On iPhone the sensors work only while the app is on screen.'):L('Bu sürümde sensörler yalnızca uygulama ekranda açıkken çalışır.','In this version the sensors work only while the app is on screen.')}</T>
@@ -61,6 +70,7 @@ export function CrashAlert(){
      <Btn kind="primary" title={L('İyiyim, iptal','I’m okay, cancel')} disabled={crash.phase==='sending'} onPress={cancelCrash}/>
     </>}
     <Btn title={L('112’yi ara','Call 112')} onPress={()=>open('tel:112')}/>
+    {done&&crash.retry&&<Btn kind="primary" title={L('İyiyim, sorun yok','I’m okay, all good')} onPress={cancelCrash}/>}
     {done&&<Btn title={L('Kapat','Close')} onPress={closeCrash}/>}
    </View>
   </View>

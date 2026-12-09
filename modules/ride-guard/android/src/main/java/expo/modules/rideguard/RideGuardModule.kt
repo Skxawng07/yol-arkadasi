@@ -41,6 +41,7 @@ class RideGuardModule : Module() {
     Function("sendNow") { ctx.startService(service(RideGuardService.ACTION_SEND)) }
     Function("cancel") { ctx.startService(service(RideGuardService.ACTION_CANCEL)) }
     Function("test") { ContextCompat.startForegroundService(ctx, service(RideGuardService.ACTION_TEST)) }
+    Function("testSms") { ContextCompat.startForegroundService(ctx, service(RideGuardService.ACTION_TEST_SMS)) }
     Function("status") {
       mapOf("crash" to RideGuardState.crash, "lean" to RideGuardState.lean, "maxLeanL" to RideGuardState.maxLeanL, "maxLeanR" to RideGuardState.maxLeanR)
     }
