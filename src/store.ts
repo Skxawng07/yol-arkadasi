@@ -156,7 +156,7 @@ export async function currentPosition(){
 export async function roughPosition(){
  try{
   // High: lower accuracies never use GPS. Indoors a fix may never come; give up after 20 s so the card can offer a retry.
-  const fix=toLocation(await Location.getLastKnownPositionAsync({maxAge:3600000})||await Promise.race([
+  const fix=toLocation(await Location.getLastKnownPositionAsync({maxAge:300000})||await Promise.race([
    Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High,mayShowUserSettingsDialog:false}),
    new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error('timeout')),20000))]));
   return {lat:Number(fix.lat.toFixed(2)),lng:Number(fix.lng.toFixed(2))};

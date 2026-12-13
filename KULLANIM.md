@@ -40,7 +40,7 @@ Sürüm 1.0.3 · Ekranlar uygulamanın kendisinden alındı.
 
 ## 2. Ana sayfa
 
-Ana sayfada **Yolculuk planla** düğmesi, bulunduğun konumdan 500–750 km uzakta o mevsimde güzel olan bir rota önerisi (**Başka öner** ile değişir) ve çıkış noktandaki hava durumu var. Kayıtlı planın yokken öneri ve hava için yaklaşık konumun (1 km kadar yuvarlanmış) uygulama açılınca rota ve hava servislerine gönderilir. Alttaki sekmeler: **Ana sayfa, Planla, Tur, Sürüş, Geçmiş, Hava**.
+Ana sayfada **Yolculuk planla** düğmesi, bulunduğun konumdan 500–750 km uzakta o mevsimde güzel olan bir rota önerisi (**Başka öner** ile değişir) ve çıkış noktandaki hava durumu var. Kayıtlı planın yokken öneri ve hava için yaklaşık konumun (1 km kadar yuvarlanmış) uygulamayı açtığında ve ana sayfaya her geldiğinde rota ve hava servislerine gönderilir. Alttaki sekmeler: **Ana sayfa, Planla, Tur, Sürüş, Geçmiş, Hava**.
 
 <img src="docs/rehber/04-ana-sayfa.jpg" width="240" alt="Ana sayfa">
 

@@ -371,7 +371,7 @@ export function HereWeather({ride,online,tick,onRisk}:{ride:any;online:boolean;t
   {busy&&!hours.length&&<T v="muted">{L('Tahmin alınıyor…','Getting forecast…')}</T>}
   {!!value?.error&&<T v="muted">{value.error}</T>}
   {hours[0]&&<><T v="small"><T style={s.bold}>{value.place}</T> · {Math.round(hours[0].temp)}°C · {weatherDescription(hours[0].code)}</T>
-   <T v="small">{L('Rüzgâr','Wind')} {num(hours[0].wind)} {L('km/sa','km/h')} · {L('Hamle','Gusts')} {num(hours[0].gust)} {L('km/sa','km/h')} · {L('Yağış','Rain')} %{hours[0].prob??'—'}</T>
+   <T v="small">{L('Rüzgâr','Wind')} {num(hours[0].wind)} {L('km/sa','km/h')} · {L('Hamle','Gusts')} {num(hours[0].gust)} {L('km/sa','km/h')} · {L('Yağış','Rain')} {L(`%${hours[0].prob??'—'}`,`${hours[0].prob??'—'}%`)}</T>
    {hours.slice(1,4).map((h:any)=><T key={h.time} v="muted">{clock(h.time)} · {Math.round(h.temp)}°C · {weatherDescription(h.code)} · {L(`%${h.prob??'—'}`,`${h.prob??'—'}%`)}</T>)}
    {!!risks.length&&<Row>{risks.filter((r,i)=>risks.findIndex(o=>o.risk.kind===r.risk.kind)===i).map(r=><Risk key={r.risk.kind} {...r.risk}/>)}</Row>}
    <T v="muted">{L('Alındı','Fetched')} {clock(value.fetchedAt)} · ECMWF · Open-Meteo</T></>}

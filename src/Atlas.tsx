@@ -24,6 +24,7 @@ import {kindLabel} from '../shared/lib/places';
 import {kmMark} from '../shared/lib/detour-format.mjs';
 import {journalText} from '../shared/lib/journal.mjs';
 import {avgKmh,longestStint,nightMs} from './ride-stats.mjs';
+import {haversineKm} from '../shared/lib/route-sampling.mjs';
 import {MAX_KM,MIN_KM,seasonRoutes} from './season-routes.mjs';
 import {tripExtras} from './tripExtras';
 import {claimStop} from './auto-stop.mjs';
@@ -107,6 +108,8 @@ function Atlas(){
  const [continuation,setContinuation]=useState<{plan:Plan;rideId:string;location:{lat:number;lng:number};extraKm:number;extraMinutes:number}|null>(null);
  const [rerouteError,setRerouteError]=useState(''),[deviceStatus,setDeviceStatus]=useState('');
  const [idea,setIdea]=useState<{plan:Plan;tr:string;en:string}|null>(null),[ideaBusy,setIdeaBusy]=useState(false),[ideaError,setIdeaError]=useState(''),ideaTried=useRef<string[]>([]),[here,setHere]=useState<{lat:number;lng:number}|null>(null);
+ // Goes up each time the home tab is tapped or the app comes back; the home weather and route idea check again.
+ const [homeVisit,setHomeVisit]=useState(0),weatherRun=useRef(0);
  const [weatherDraft,setWeatherDraft]=useState(false),[tourOpened,setTourOpened]=useState(false);
  const [rideView,setRideView]=useState<'map'|'details'>('map');
  const [perms,setPerms]=useState<{gps:boolean;background:boolean;notify:boolean}|null>(null);
@@ -129,7 +132,7 @@ function Atlas(){
  // First launch asks; later launches ask again while something is missing. Returning from settings re-reads them.
  useEffect(()=>{
   void readPerms().then(p=>{if(!(p.gps&&p.background&&p.notify))setModal(m=>m??'perms');}).catch(()=>{});
-  const sub=AppState.addEventListener('change',st=>{if(st==='active')void readPerms().catch(()=>{});});
+  const sub=AppState.addEventListener('change',st=>{if(st==='active'){setHomeVisit(n=>n+1);void readPerms().catch(()=>{});}});
   return()=>sub.remove();
  },[]);
  const [touring,setTouring]=useState(()=>!state.toured&&!state.active);
@@ -286,8 +289,10 @@ function Atlas(){
   if(!(chosen||state.plan)?.route&&!demo&&!chosen?.free){setTab('plan');toast(L('Önce güzergâhını hesapla ve yolculuk planını kaydet.','First calculate your route and save the trip plan.'));return;}
   setBusy(true);
   try{
-   const loc=demo?{lat:38.4237,lng:27.1428,accuracy:0,at:Date.now(),demo:true}:await getPosition();
-   const r:any=createRide(chosen||state.plan||(form.destination?form:{...form,origin:'İzmir',destination:'Çeşme'}),Date.now(),demo);
+   // The demo rides what the home card shows: the saved plan, else the suggested route from here; a sample when there is neither.
+   const ridden=chosen||state.plan||idea?.plan||{...initialPlan(),origin:'İzmir',destination:'Çeşme'},start=ridden.route?.stops[0]||{lat:38.4237,lng:27.1428};
+   const loc=demo?{lat:start.lat,lng:start.lng,accuracy:0,at:Date.now(),demo:true}:await getPosition();
+   const r:any=createRide(ridden,Date.now(),demo);
    r.location=loc;r.routeProgress=matchRideLocation(r.plan.route,loc);r.gpsEnabled=!noGps&&!demo;if(loc)r.track=[loc];
    persist({...live.current,active:r});setModal(null);setTab('ride');setRideView('map');setParked(demo);setQuick(null);setQuickText('');
    toast(demo?L('Demo başladı. Zamanı ilerleterek mola akışını deneyebilirsin.','Demo started. Move time forward to try the break flow.'):L('Sürüş başladı. Telefonla yalnızca güvenli bir yerde durunca etkileş.','Ride started. Use the phone only when stopped somewhere safe.'));
@@ -355,20 +360,29 @@ function Atlas(){
   }catch(e){setIdeaError(e instanceof Error?e.message:L('Konum alınamadı. Yeniden dene.','Location unavailable. Try again.'));}
   finally{setIdeaBusy(false);}
  }
- useEffect(()=>{if(perms?.gps&&state.lang&&!state.plan&&!active&&!idea&&!ideaBusy)void suggestIdea();},[perms?.gps,state.lang,!state.plan,!active,online]);
+ async function refreshIdea(){
+  if(!idea)return suggestIdea();
+  if(!online)return;
+  const fix=await roughPosition().catch(()=>null);
+  // Positions are rounded to 1 km; 1.5 km covers a neighbouring step, so GPS jitter does not change the idea.
+  if(!fix||!here||haversineKm([here.lng,here.lat],[fix.lng,fix.lat])<1.5)return;
+  setIdea(null);void suggestIdea();
+ }
+ useEffect(()=>{if(online)setIdeaError('');if(perms?.gps&&state.lang&&!state.plan&&!active&&!ideaBusy)void refreshIdea();},[perms?.gps,state.lang,!state.plan,!active,online,homeVisit]);
  function planIdea(){
   if(!idea)return;
   setForm({...idea.plan,departure:dateInput()});setWeatherDraft(true);setRouteError('');go('plan');
  }
  async function loadWeather(){
-  const first=plan.route?.stops[0]||(state.plan?null:here);
-  if(!first&&!plan.origin){setWeather([{error:L('Konum açıkken bulunduğun yerin havası gösterilir.','With location on, the weather where you are is shown.')}]);return;}
+  if(!online&&weather.length&&!weather[0].error)return; // keep the last forecast on screen
+  const run=++weatherRun.current,first=plan.route?.stops[0]||(state.plan?null:here);
+  if(!first&&!plan.origin){setWeatherBusy(false);setWeather([{error:L('Konum açıkken bulunduğun yerin havası gösterilir.','With location on, the weather where you are is shown.')}]);return;}
   setWeatherBusy(true);
-  try{const value=first?(await resilientForecastBatch([{place:plan.origin,lat:first.lat,lng:first.lng,at:new Date().toISOString()}]))[0]:await browserForecast(plan.origin,new Date().toISOString());const locate=await loadWeatherLocator();const lat=value.lat??value.coords?.[0],lng=value.lng??value.coords?.[1];setWeather([{...value,place:locate({lat,lng})}]);}
-  catch{setWeather([{error:L('Hava verisi alınamadı.','Weather data unavailable.')}]);}
-  setWeatherBusy(false);
+  try{const value=first?(await resilientForecastBatch([{place:plan.origin,lat:first.lat,lng:first.lng,at:new Date().toISOString()}]))[0]:await browserForecast(plan.origin,new Date().toISOString());const locate=await loadWeatherLocator();const lat=value.lat??value.coords?.[0],lng=value.lng??value.coords?.[1];if(run===weatherRun.current)setWeather([{...value,place:locate({lat,lng})}]);}
+  catch{if(run===weatherRun.current)setWeather([{error:L('Hava verisi alınamadı.','Weather data unavailable.')}]);}
+  if(run===weatherRun.current)setWeatherBusy(false);
  }
- useEffect(()=>{void loadWeather();},[state.plan?.origin,state.plan?.route?.fetchedAt,here,state.lang]);
+ useEffect(()=>{void loadWeather();},[state.plan?.origin,state.plan?.route?.fetchedAt,here,state.lang,online,homeVisit]);
  async function prepareRoute(request=draftRef.current){
   const run=++routeRun.current,key=routeKey(request);
   setRouteBusy(true);setRouteError('');
@@ -429,7 +443,7 @@ function Atlas(){
  // Home card: the saved plan, the running ride, the typed draft, or else the idea for this season.
  const homePlan:Plan|undefined=state.plan||active?.plan||(form.destination?form:idea?.plan),showIdea=!!homePlan&&homePlan===idea?.plan;
  const displayWeather=weather[0]?.hours?.[0];
- const go=(id:string)=>{if(id==='tour')setTourOpened(true);setTab(id);};
+ const go=(id:string)=>{if(id==='tour')setTourOpened(true);if(id==='overview')setHomeVisit(n=>n+1);setTab(id);};
  const off=!!active;
  const savedPlans:Plan[]=[...(state.plans||[]),...(state.plan?[state.plan]:[])].filter((p,i,all)=>p.route&&all.findIndex(x=>routeKey(x)===routeKey(p))===i);
  const pastTrips=state.trips.filter(t=>!t.demo&&t.plan?.route&&!savedPlans.some(p=>routeKey(p)===routeKey(t.plan))).filter((t,i,all)=>all.findIndex(x=>routeKey(x.plan)===routeKey(t.plan))===i).slice(0,10);
@@ -567,7 +581,7 @@ function Atlas(){
      {pastTrips.map(t=><Pressable key={t.id} accessibilityRole="button" style={{minHeight:44,borderTopWidth:1,borderColor:c.line,paddingTop:8}} onPress={()=>void startFromPlan(t.plan)}><T style={s.bold}>{t.plan.origin} → {t.plan.destination}</T><T v="muted">{dt(t.startedAt)} · {Math.round(t.plan.route.totalKm)} km · {L('aynı yolu tekrar sür','ride it again')}</T></Pressable>)}
      {!savedPlans.length&&!pastTrips.length&&<T v="muted">{L('Henüz kayıtlı plan ya da yolculuk yok.','No saved plans or trips yet.')}</T>}
      <Btn title={L('Yeni plan yap','Make a new plan')} icon={icon(Plus)} onPress={()=>go('plan')}/><Btn kind="text" title={L('Demoyu dene','Try the demo')} onPress={()=>setModal('demo')}/></Card>:<>
-    {ride.demo&&<Card style={{backgroundColor:c.orangeSoft}}><T style={s.bold}>{L('DEMO SÜRÜŞÜ','DEMO RIDE')}</T><T v="small">{L('Zaman ilerletme ve İzmir örnek konumu kullanılır.','Uses time skipping and a sample location in İzmir.')}</T><Row><Btn title={L('+1 saat','+1 hour')} onPress={()=>simulate(60)}/><Btn title={L('+15 dk','+15 min')} onPress={()=>simulate(15)}/></Row></Card>}
+    {ride.demo&&<Card style={{backgroundColor:c.orangeSoft}}><T style={s.bold}>{L('DEMO SÜRÜŞÜ','DEMO RIDE')}</T><T v="small">{L('Zaman ilerletme kullanılır. Konum, rotanın başlangıcında kalır.','Uses time skipping. The location stays at the start of the route.')}</T><Row><Btn title={L('+1 saat','+1 hour')} onPress={()=>simulate(60)}/><Btn title={L('+15 dk','+15 min')} onPress={()=>simulate(15)}/></Row></Card>}
     {ride.plan.free&&!ride.demo&&<Card><RideGauges now={tick}/></Card>}
     {activeStop&&overnightEnd&&<Card><MorningSummary morning={{...activeStop.morning,advice:stayAdvice}} startAt={activeStop.startAt} endAt={overnightEnd} online={online} live/></Card>}
     {!ride.plan.free&&<Btn title={L('Harici haritada aç ↗ · Google, Yandex, Apple','Open in an external map ↗ · Google, Yandex, Apple')} icon={icon(Navigation)} onPress={reopenMaps}/>}
@@ -598,7 +612,7 @@ function Atlas(){
      <T v="muted">{L('Trafikte beklemek ve yakıt almak dinlenme molası değildir.','Waiting in traffic and refuelling are not rest breaks.')}</T></Card>
     {(parked||ride.mode!=='riding'||ride.demo)&&<Btn kind="danger" title={L('Sürüşü iptal et','Cancel ride')} icon={icon(Ban,c.danger)} onPress={()=>setModal('cancel')}/>}
     <Card><Row>{icon(LocateFixed)}<T v="h3">{L('Konum & uyarılar','Location & alerts')}</T></Row>
-     <T v="small">{ride.demo?L('Demo · İzmir örnek konumu','Demo · sample location in İzmir'):ride.gpsEnabled===false?L('Konum kaydı kapalı','Location recording off'):!gpsFresh&&gps.ok?L('GPS güncel değil. Son konum gösteriliyor.','GPS is not current. Showing the last location.'):gps.status||L('Konum sürüşte istenir.','Location is requested during a ride.')}</T>
+     <T v="small">{ride.demo?L('Demo · rotanın başlangıcı','Demo · start of the route'):ride.gpsEnabled===false?L('Konum kaydı kapalı','Location recording off'):!gpsFresh&&gps.ok?L('GPS güncel değil. Son konum gösteriliyor.','GPS is not current. Showing the last location.'):gps.status||L('Konum sürüşte istenir.','Location is requested during a ride.')}</T>
      <T v="muted">{ride.location?`${ride.location.lat.toFixed(5)}, ${ride.location.lng.toFixed(5)} · ${ride.demo?L('örnek','sample'):`±${Math.round(ride.location.accuracy)} m`}`:L('Konum yok. Molada yeniden istenir.','No location. It is requested again at the break.')}</T>
      <Btn title={L('Sesli uyarı ','Voice alerts ')+(state.voice!==false?L('açık','on'):L('kapalı','off'))} icon={icon(Volume2)} onPress={()=>setVoice(live.current.voice===false)}/>
      <Btn title={L('Cihaz bildirimlerine izin ver','Allow device notifications')} onPress={()=>void enableDevice()}/>
@@ -684,7 +698,7 @@ function Atlas(){
     <Btn title={L('Harita bağlantılarını kopyala','Copy map links')} icon={icon(Copy)} onPress={()=>void copyText(shareText(shareTarget),L('Harita bağlantıları kopyalandı. İstediğin kişiye gönderebilirsin.','Map links copied. You can send them to anyone.'))}/>
     {(shareTarget.track?.length>=2||(shareTarget.plan||shareTarget).route)&&<Btn title={L('Yol izini GPX olarak paylaş','Share track as GPX')} icon={icon(Download)} onPress={()=>void shareGpx()}/>}</>}
    {modal==='demo'&&<><T>{L('Gerçek sürüşe çıkmadan mola akışını dene. “+1 saat” ile zamanı ilerlet, molayı ertele, trafik ve yakıt duruşlarını test et.','Try the break flow without a real ride. Skip time with “+1 hour”, postpone a break, test traffic and fuel stops.')}</T>
-    <T v="muted">{L('Demo kayıtları açıkça etiketlenir. Konum olarak İzmir örnek koordinatı kullanılır. Gerçek konumun istenmez.','Demo records are clearly labelled. A sample coordinate in İzmir is used. Your real location is not requested.')}</T>
+    <T v="muted">{L('Demo kayıtları açıkça etiketlenir. Kayıtlı planın varsa o, yoksa ana sayfada sana önerilen rota kullanılır. Konum, rotanın başlangıcında kalır.','Demo records are clearly labelled. It uses your saved plan, or else the route suggested on the home screen. The location stays at the start of the route.')}</T>
     <Btn kind="primary" title={L('Demoyu başlat','Start the demo')} icon={icon(Play,'#fff')} disabled={busy||!!active} onPress={()=>void doStart(true)}/></>}
    {(modal==='break'||modal==='overnight')&&<><T>{modal==='break'?L(`Planlanan dinlenme: ${bank||ride?.plan.hourlyMinutes} dakika. Biriken saatlik ve uzun molaların birlikte kullanılır.`,`Planned rest: ${bank||ride?.plan.hourlyMinutes} minutes. Your built-up hourly and long breaks are used together.`):L(`Konaklama süren: ${ride?.plan.overnightHours} saat. Saatlik mola hakları ayrıca korunur.`,`Overnight stay: ${ride?.plan.overnightHours} hours. Hourly break allowances are kept separately.`)} {L('Başladığın an ve bulunduğun konum kaydedilir.','The start time and your location are recorded.')}</T>
     <T v="muted">{L('Konum için yeni GPS ölçümü istenir. İzin veremezsen konumsuz kayıt seçebilirsin. Erken bitirirsen kullanılmayan dinlenme süresi bekleyen molalarda kalır.','A fresh GPS reading is requested for the location. If you cannot allow it, you can save without a location. If you end early, the unused rest stays in pending breaks.')}</T>
