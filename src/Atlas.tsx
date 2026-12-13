@@ -109,7 +109,7 @@ function Atlas(){
  const [rerouteError,setRerouteError]=useState(''),[deviceStatus,setDeviceStatus]=useState('');
  const [idea,setIdea]=useState<{plan:Plan;tr:string;en:string}|null>(null),[ideaBusy,setIdeaBusy]=useState(false),[ideaError,setIdeaError]=useState(''),ideaTried=useRef<string[]>([]),[here,setHere]=useState<{lat:number;lng:number}|null>(null);
  // Goes up each time the home tab is tapped or the app comes back; the home weather and route idea check again.
- const [homeVisit,setHomeVisit]=useState(0),weatherRun=useRef(0);
+ const [homeVisit,setHomeVisit]=useState(0),weatherRun=useRef(0),ideaRun=useRef(0);
  const [weatherDraft,setWeatherDraft]=useState(false),[tourOpened,setTourOpened]=useState(false);
  const [rideView,setRideView]=useState<'map'|'details'>('map');
  const [perms,setPerms]=useState<{gps:boolean;background:boolean;notify:boolean}|null>(null);
@@ -289,7 +289,7 @@ function Atlas(){
   if(!(chosen||state.plan)?.route&&!demo&&!chosen?.free){setTab('plan');toast(L('Önce güzergâhını hesapla ve yolculuk planını kaydet.','First calculate your route and save the trip plan.'));return;}
   setBusy(true);
   try{
-   // The demo rides what the home card shows: the saved plan, else the suggested route from here; a sample when there is neither.
+   // The demo rides the saved plan, else the suggested route from here (an unsaved draft is not used); a sample when there is neither.
    const ridden=chosen||state.plan||idea?.plan||{...initialPlan(),origin:'İzmir',destination:'Çeşme'},start=ridden.route?.stops[0]||{lat:38.4237,lng:27.1428};
    const loc=demo?{lat:start.lat,lng:start.lng,accuracy:0,at:Date.now(),demo:true}:await getPosition();
    const r:any=createRide(ridden,Date.now(),demo);
@@ -340,15 +340,15 @@ function Atlas(){
  function simulate(minutes:number){changeRide(a=>{const n=Date.now();if(a.mode==='riding')return advance({...a,lastTick:n-minutes*60000},n);const shift=(e:any,i:number)=>i===a.events.length-1?{...e,startedAt:e.startedAt-minutes*60000}:e;if(a.mode==='break')return {...a,breakCurrent:{...a.breakCurrent,startedAt:a.breakCurrent.startedAt-minutes*60000},events:a.events.map(shift)};return {...a,events:a.events.map(shift)};});}
  async function exportData(){try{await shareFile('YolArkadasi-yolculuklar.json',JSON.stringify({exportedAt:new Date().toISOString(),...live.current},null,2),'application/json');}catch{toast(L('Dışa aktarma açılamadı.','Export could not be opened.'));}}
  // With no plan yet: an idea for this season, 500–750 road km from where the rider is.
- async function suggestIdea(){
-  setIdeaBusy(true);setIdeaError('');
+ async function suggestIdea(skip=idea?.plan.destination){
+  ideaRun.current++;setIdeaBusy(true);setIdeaError('');
   try{
    if(!online)throw new Error(L('İnternet yok. Rota önerisi için bağlantı gerekli.','No internet. Route ideas need a connection.'));
    const fix=await roughPosition(),name=(await loadWeatherLocator())(fix);
    if(fix.lat<35||fix.lat>43||fix.lng<25||fix.lng>45)throw new Error(L('Rota önerisi Türkiye içindeki konumları destekliyor.','Route ideas support locations in Türkiye.'));
    setHere(fix);
    // Untried places first, then the ones tried longest ago, so "suggest another" goes round the whole list.
-   const tried=ideaTried.current,spots=seasonRoutes(fix,new Date().getMonth()+1).filter(spot=>spot.name!==idea?.plan.destination).sort((a,b)=>tried.indexOf(a.name)-tried.indexOf(b.name));
+   const tried=ideaTried.current,spots=seasonRoutes(fix,new Date().getMonth()+1).filter(spot=>spot.name!==skip).sort((a,b)=>tried.indexOf(a.name)-tried.indexOf(b.name));
    for(const spot of spots.slice(0,5)){
     const next:Plan={...initialPlan(),origin:name,destination:spot.name,originPlace:{id:'here',name,label:name,kind:'Konum',lat:fix.lat,lng:fix.lng},destinationPlace:{id:'season-'+spot.name,name:spot.name,label:spot.name,kind:'Gezilecek yer',lat:spot.lat,lng:spot.lng}};
     ideaTried.current=[...ideaTried.current.filter(name=>name!==spot.name),spot.name];
@@ -356,30 +356,34 @@ function Atlas(){
     const route=await calculateRoute(next).catch(()=>{throw new Error(L('Rota alınamadı. İnternetini kontrol edip yeniden dene.','Could not get a route. Check your internet and try again.'));});
     if(route.totalKm>=MIN_KM-20&&route.totalKm<=MAX_KM+20){setIdea({plan:{...next,route,estimatedHours:route.durationSeconds/3600},tr:spot.tr,en:spot.en});return;}
    }
-   throw new Error(idea?L('Bu mevsim için uygun uzaklıkta başka bir rota bulunamadı.','No other route at a suitable distance was found for this season.'):L('Bu mevsim için uygun uzaklıkta bir rota bulunamadı.','No route at a suitable distance was found for this season.'));
+   throw new Error(skip?L('Bu mevsim için uygun uzaklıkta başka bir rota bulunamadı.','No other route at a suitable distance was found for this season.'):L('Bu mevsim için uygun uzaklıkta bir rota bulunamadı.','No route at a suitable distance was found for this season.'));
   }catch(e){setIdeaError(e instanceof Error?e.message:L('Konum alınamadı. Yeniden dene.','Location unavailable. Try again.'));}
   finally{setIdeaBusy(false);}
  }
  async function refreshIdea(){
   if(!idea)return suggestIdea();
   if(!online)return;
-  const fix=await roughPosition().catch(()=>null);
+  const run=ideaRun.current,fix=await roughPosition().catch(()=>null);
   // Positions are rounded to 1 km; 1.5 km covers a neighbouring step, so GPS jitter does not change the idea.
-  if(!fix||!here||haversineKm([here.lng,here.lat],[fix.lng,fix.lat])<1.5)return;
-  setIdea(null);void suggestIdea();
+  const from=idea.plan.originPlace!;
+  if(run!==ideaRun.current||!fix||haversineKm([from.lng!,from.lat!],[fix.lng,fix.lat])<1.5)return;
+  void suggestIdea(''); // the old destination may still be the best, or the only one, from the new place
  }
- useEffect(()=>{if(online)setIdeaError('');if(perms?.gps&&state.lang&&!state.plan&&!active&&!ideaBusy)void refreshIdea();},[perms?.gps,state.lang,!state.plan,!active,online,homeVisit]);
+ useEffect(()=>{ideaRun.current++;if(online)setIdeaError('');if(perms?.gps&&state.lang&&!state.plan&&!active&&!ideaBusy)void refreshIdea();},[perms?.gps,state.lang,!state.plan,!active,online,homeVisit]);
  function planIdea(){
   if(!idea)return;
   setForm({...idea.plan,departure:dateInput()});setWeatherDraft(true);setRouteError('');go('plan');
  }
  async function loadWeather(){
-  if(!online&&weather.length&&!weather[0].error)return; // keep the last forecast on screen
-  const run=++weatherRun.current,first=plan.route?.stops[0]||(state.plan?null:here);
+  const first=plan.route?.stops[0]||(state.plan?null:here);
+  // Without a new forecast the last one stays on screen, unless it is for another start.
+  const keep=(old:any[])=>!!old[0]?.hours&&(!first||haversineKm([first.lng,first.lat],[old[0].lng,old[0].lat])<25);
+  if(!online&&keep(weather))return;
+  const run=++weatherRun.current;
   if(!first&&!plan.origin){setWeatherBusy(false);setWeather([{error:L('Konum açıkken bulunduğun yerin havası gösterilir.','With location on, the weather where you are is shown.')}]);return;}
   setWeatherBusy(true);
-  try{const value=first?(await resilientForecastBatch([{place:plan.origin,lat:first.lat,lng:first.lng,at:new Date().toISOString()}]))[0]:await browserForecast(plan.origin,new Date().toISOString());const locate=await loadWeatherLocator();const lat=value.lat??value.coords?.[0],lng=value.lng??value.coords?.[1];if(run===weatherRun.current)setWeather([{...value,place:locate({lat,lng})}]);}
-  catch{if(run===weatherRun.current)setWeather([{error:L('Hava verisi alınamadı.','Weather data unavailable.')}]);}
+  try{const value=first?(await resilientForecastBatch([{place:plan.origin,lat:first.lat,lng:first.lng,at:new Date().toISOString()}]))[0]:await browserForecast(plan.origin,new Date().toISOString());const locate=await loadWeatherLocator();const lat=value.lat??value.coords?.[0],lng=value.lng??value.coords?.[1];if(run===weatherRun.current)setWeather(old=>value.error&&keep(old)?old:[{...value,place:locate({lat,lng})}]);}
+  catch{if(run===weatherRun.current)setWeather(old=>keep(old)?old:[{error:L('Hava verisi alınamadı.','Weather data unavailable.')}]);}
   if(run===weatherRun.current)setWeatherBusy(false);
  }
  useEffect(()=>{void loadWeather();},[state.plan?.origin,state.plan?.route?.fetchedAt,here,state.lang,online,homeVisit]);
@@ -442,7 +446,7 @@ function Atlas(){
  },[chosen?.id,online]);
  // Home card: the saved plan, the running ride, the typed draft, or else the idea for this season.
  const homePlan:Plan|undefined=state.plan||active?.plan||(form.destination?form:idea?.plan),showIdea=!!homePlan&&homePlan===idea?.plan;
- const displayWeather=weather[0]?.hours?.[0];
+ const displayWeather=weather[0]?.hours?.find((h:any)=>h.time+1800000>tick); // the hour nearest to now; a kept forecast can be hours old
  const go=(id:string)=>{if(id==='tour')setTourOpened(true);if(id==='overview')setHomeVisit(n=>n+1);setTab(id);};
  const off=!!active;
  const savedPlans:Plan[]=[...(state.plans||[]),...(state.plan?[state.plan]:[])].filter((p,i,all)=>p.route&&all.findIndex(x=>routeKey(x)===routeKey(p))===i);

@@ -23,8 +23,11 @@ function queuedRoute<T>(action:()=>Promise<T>,signal?:AbortSignal){
  routeQueue=result.then(()=>{},()=>{});return result;
 }
 async function requestRoute(places:any[],plan:RoutePlan,signal?:AbortSignal):Promise<Road> {
- const input={locations:places.map((p,i)=>({lat:p.lat,lon:p.lng,type:plan.continuousLoop&&i>0&&i<places.length-1?'break_through':'break',...(p.minRoadClass?{search_filter:{min_road_class:p.minRoadClass}}:{})})),costing:'auto',costing_options:{auto:costingOptions(plan.tolls,plan.routeStyle)},units:'kilometers',language:'en-US',directions_type:plan.continuousLoop?'maneuvers':'none'};
- const data=await queuedRoute(()=>json('https://valhalla1.openstreetmap.de/route?'+new URLSearchParams({json:JSON.stringify(input)}),{headers:{'X-Client-Id':'yol-arkadasi'},signal}),signal);
+ const input=(roadClass?:string)=>({locations:places.map((p,i)=>({lat:p.lat,lon:p.lng,type:plan.continuousLoop&&i>0&&i<places.length-1?'break_through':'break',...(p.minRoadClass||roadClass?{search_filter:{min_road_class:p.minRoadClass||roadClass}}:{})})),costing:'auto',costing_options:{auto:costingOptions(plan.tolls,plan.routeStyle)},units:'kilometers',language:'en-US',directions_type:plan.continuousLoop?'maneuvers':'none'});
+ const ask=(roadClass?:string)=>queuedRoute(()=>json('https://valhalla1.openstreetmap.de/route?'+new URLSearchParams({json:JSON.stringify(input(roadClass))}),{headers:{'X-Client-Id':'yol-arkadasi'},signal}),signal);
+ // The nearest road can be a track that joins no other road; then ask once more from the nearest public road.
+ const noPath=(e:any)=>/^No path could be found/.test(e?.message);
+ const data=await ask().catch(e=>{if(!noPath(e))throw e;return ask('residential').catch(again=>{throw noPath(again)?new Error(L('Bu noktalar arasında araç yolu bulunamadı. Başka bir nokta seç.','No road was found between these points. Pick another point.')):again;});});
  const trip=data.trip;
  if(trip?.status!==0||!trip.summary?.length||!trip.legs?.length)throw new Error(L('Seçilen tercihlerle güzergâh bulunamadı.','No route found with the chosen preferences.'));
  const tollKnown=typeof trip.summary.has_toll==='boolean'||trip.legs.every((l:any)=>typeof l.summary?.has_toll==='boolean');

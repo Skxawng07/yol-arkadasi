@@ -40,14 +40,24 @@ Dikey (9:16, telefon ve Instagram için; kullanım rehberinin dikeyi 2 dk 56 sn)
 
 ### Neler yapar
 
-- **Yolculuk planı:** Başlangıç, varış ve en fazla 3 durak seç. Güzergâh, saatlik ve 4 saatlik molalar, konaklama ve tahmini varış hesaplanır. Ücretsiz yol ve en kısa / en hızlı / manzaralı rota tercihi yapılabilir.
+- **Bu mevsim için bir rota:** Kayıtlı planın yokken ana sayfada, bulunduğun yerden 500–750 km uzakta o mevsimde güzel olan bir rota önerilir. "Başka öner" ile değiştir, "Bu rotayı planla" ile planlamaya başla. Yer değiştirince öneri de yenilenir.
+- **Ana sayfada hava:** Çıkış noktandaki hava, uygulamaya ve ana sayfaya her gelişinde yenilenir. İnternet kesilirse son tahmin saate göre ilerleyerek ekranda kalır.
+- **Nereye gidiyoruz?** Plan yapmadan bir yer yaz; navigasyon bulunduğun yerden başlar. İl ve ilçelerin yanında işletme ve sokak adreslerini de bulur. 300 km'den uzun yollarda mola ve konaklama planı önerir.
+- **Yolculuk planı:** Başlangıç, varış ve en fazla 3 durak seç. Güzergâh, saatlik ve 4 saatlik molalar, konaklama ve tahmini varış hesaplanır. Ücretsiz yol ve en kısa / en hızlı / manzaralı rota tercihi yapılabilir. Planların kaydedilir; istediğin zaman bulunduğun yerden yeniden başlatırsın.
+- **Konaklamadan sonra sabah çıkış:** Çıkış saati gün doğumuna ve yolun ilk 70 km'sindeki hava tahminine göre önerilir. İstersen konaklama süresini kendin yazarsın.
 - **Tur planla:** Kısa (1–3 sa), orta (2–5 sa), uzun (4–6 sa) veya keşif turu seç. Bulunduğun yerden çıkıp farklı bir yoldan dönen halkalar önerilir; keşif turu yakındaki tarihî ve manzaralı yerleri kendisi seçer.
-- **Sürüş asistanı:** Sesli yol tarifi, mola ve konaklama uyarıları, hız kamerası uyarısı, yakındaki akaryakıt, tuvalet ve motosiklet servisi. Sürüş ekranında bulunduğun yolun motosiklet hız sınırı bir tabela olarak gösterilir: sınırın altındayken beyaz, sınıra yaklaşınca sarı, sınırı aşınca kırmızı.
-- **Rotasız sürüş:** Plan yapmadan "Rotasız sürüşe başla" de. Gittiğin yol, molalar, duruşlar, hız ve yatış yine kaydedilir; hız sınırı tabelası ve bulunduğun yerin hava tahmini gösterilir.
-- **Yolun havası:** Güzergâh üstündeki noktaların hava tahmini, oradan geçeceğin saate göre.
-- **Güvenlik:** Kaza algılanınca alarm çalar. İptal edilmezse acil kişilerine SMS gider. Mesajı kendin yazabilirsin; sonuna konum bağlantın her zaman eklenir. Yatış açısı için telefonu bir kez kalibre et.
+- **Sürüş asistanı:** Sesli yol tarifi, rotadan çıkınca yeniden hesaplama, mola ve konaklama uyarıları, hız kamerası uyarısı, yakındaki akaryakıt, tuvalet ve motosiklet servisi. Sürüş ekranında bulunduğun yolun motosiklet hız sınırı bir tabela olarak gösterilir: sınırın altındayken beyaz, sınıra yaklaşınca sarı, sınırı aşınca kırmızı. Harita gece kendiliğinden koyulaşır; rota Google, Yandex veya Apple haritada da açılabilir.
+- **Ekran kilitliyken de çalışır:** Yol tarifi, mola uyarıları, konum kaydı ve kaza algılama ekran kapalıyken sürer.
+- **Mola, yakıt, konaklama, trafik:** Her duruş ayrı sayılır. Yakıt ve trafik beklemesi mola hakkından düşmez; uzun süre hareketsiz kalırsan trafik beklemesi kendiliğinden başlar.
+- **Rotasız sürüş:** Plan yapmadan "Rotasız sürüşe başla" de. Gittiğin yol, molalar, duruşlar, hız ve yatış yine kaydedilir; hız sınırı tabelası ve bulunduğun yerin sonraki saatlerdeki hava tahmini gösterilir.
+- **Yolun havası:** Güzergâh üstündeki noktaların hava tahmini, oradan geçeceğin saate göre. Buzlanma, yağış ve kuvvetli rüzgâr gibi riskler ayrıca uyarılır.
+- **Güvenlik:** Kaza algılanınca alarm çalar. İptal edilmezse acil kişilerine SMS gider. Mesajı kendin yazabilirsin; sonuna konum bağlantın her zaman eklenir. Mesaj birine ulaşmazsa yalnızca o kişiye yeniden denenir.
+- **Önceden dene:** "Kaza uyarısını dene" alarmı SMS göndermeden gösterir. "Deneme SMS'i gönder" acil kişilerine gerçek bir deneme mesajı yollar ve kaç kişiye ulaştığını söyler.
+- **Yatış açısı:** Telefonu bir kez kalibre et; sağa ve sola en fazla yatışın kaydedilir.
 - **Yol defteri:** Biten yolculuklar duruşlarıyla kaydedilir; hikâye kartı veya GPX olarak paylaşılabilir. Kayıtlar yalnızca telefonda tutulur.
 - **Sürüş hikâyesi:** Her sürüş için sürüş süresi, toplam süre, en uzun kesintisiz sürüş, mesafe, ortalama ve en yüksek hız, sağa ve sola en fazla yatış, mola sayısı ve süresi, gece sürüşü, başlangıç ve bitiş saati, en yüksek rakım, toplam tırmanış ve en düşük–en yüksek sıcaklık. Rakım ve sıcaklık sürüşten sonra GPS izinden bulunur; kaydı internet varken bir kez açman yeterli (sıcaklık son 92 gün için).
+- **Demo sürüşü:** Yola çıkmadan mola akışını dene. Kayıtlı planınla, yoksa sana önerilen rotayla başlar.
+- **Türkçe ve İngilizce:** Ekranlar ve sesli uyarılar seçtiğin dilde.
 
 ### Önemli
 
@@ -89,14 +99,24 @@ Vertical (9:16, for phones and Instagram; the vertical user guide is 2 min 56 s)
 
 ### Features
 
-- **Trip planning:** Pick a start, a destination and up to 3 stops. The route, hourly and 4-hour breaks, overnight stays and the estimated arrival are calculated. Choose toll-free roads and the shortest, fastest or scenic route.
+- **A route for this season:** With no saved plan, the home screen suggests a route that is lovely this season, 500–750 km from where you are in Türkiye. "Suggest another" changes it, "Plan this route" starts planning. Move, and the idea follows.
+- **Weather on the home screen:** The weather at your starting point refreshes each time you open the app or the home screen. If the internet drops, the last forecast stays and moves with the clock.
+- **Where are we going?** Type a place without making a plan and navigation starts from where you are. It finds provinces, districts, businesses and street addresses. For trips over 300 km it suggests a break and overnight plan.
+- **Trip planning:** Pick a start, a destination and up to 3 stops. The route, hourly and 4-hour breaks, overnight stays and the estimated arrival are calculated. Choose toll-free roads and the shortest, fastest or scenic route. Plans are saved, and you can start one again from wherever you are.
+- **Morning departure after a night's stay:** The departure time is suggested from sunrise and the forecast for the first 70 km. Or set the length of the stay yourself.
 - **Tour planning:** Pick a short (1–3 h), medium (2–5 h), long (4–6 h) or discovery tour. You get loops that leave from where you are and return by another road; a discovery tour picks historic and scenic places nearby by itself.
-- **Ride assistant:** Voice directions, break and overnight alerts, speed camera warnings, and nearby fuel, toilets and motorcycle service. The ride screen shows the motorcycle speed limit for the road you are on as a road sign: white below the limit, yellow close to it, red above it.
-- **Ride without a route:** Tap "Start a ride without a route" with no plan. Your track, breaks, stops, speed and lean are still recorded, and you see the speed limit sign and the weather where you are.
-- **Weather on the road:** Forecasts for points along your route, for the time you will pass them.
-- **Safety:** After a detected crash an alarm sounds. If it is not cancelled, your emergency contacts get an SMS. You can write the message yourself; your location link is always added.
+- **Ride assistant:** Voice directions, recalculation when you leave the route, break and overnight alerts, speed camera warnings, and nearby fuel, toilets and motorcycle service. The ride screen shows the motorcycle speed limit for the road you are on as a road sign: white below the limit, yellow close to it, red above it. The map turns dark at night, and the route can also be opened in Google, Yandex or Apple maps.
+- **Works with the screen locked:** Directions, break alerts, location recording and crash detection keep running with the screen off.
+- **Breaks, fuel, overnight, traffic:** Each kind of stop is counted on its own. Fuel and traffic do not use up your break time; a long standstill starts a traffic wait by itself.
+- **Ride without a route:** Tap "Start a ride without a route" with no plan. Your track, breaks, stops, speed and lean are still recorded, and you see the speed limit sign and the weather for the coming hours where you are.
+- **Weather on the road:** Forecasts for points along your route, for the time you will pass them. Risks such as ice, rain and strong wind are flagged.
+- **Safety:** After a detected crash an alarm sounds. If it is not cancelled, your emergency contacts get an SMS. You can write the message yourself; your location link is always added. If the message does not reach someone, only that person is retried.
+- **Try it first:** "Test the crash alert" shows the alarm without sending an SMS. "Send a test SMS" sends your emergency contacts a real test message and tells you how many it reached.
+- **Lean angle:** Calibrate the phone once; your maximum lean right and left is recorded.
 - **Road log:** Finished trips are saved with their stops and can be shared as a story card or GPX file. Records stay on your phone only.
 - **Ride story:** For each ride: riding time, total time, longest non-stop stretch, distance, average and top speed, maximum lean right and left, number and length of breaks, night riding, start and end time, highest altitude, total climb, and lowest–highest temperature. Altitude and temperature are looked up from the GPS track after the ride; open the ride once while online (temperature covers the last 92 days).
+- **Demo ride:** Try the break flow without setting off. It uses your saved plan, or else the route suggested to you.
+- **Turkish and English:** Screens and voice alerts follow the language you choose.
 
 ### Important
 

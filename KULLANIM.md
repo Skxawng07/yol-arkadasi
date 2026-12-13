@@ -1,6 +1,6 @@
 # Yol Arkadaşı · Kullanım rehberi
 
-Sürüm 1.0.3 · Ekranlar uygulamanın kendisinden alındı.
+Sürüm 1.0.4 · Ekranlar uygulamanın kendisinden alındı.
 
 1. [Kurulum ve ilk açılış](#1-kurulum-ve-ilk-açılış)
 2. [Ana sayfa](#2-ana-sayfa)
@@ -42,6 +42,9 @@ Sürüm 1.0.3 · Ekranlar uygulamanın kendisinden alındı.
 
 Ana sayfada **Yolculuk planla** düğmesi, bulunduğun konumdan 500–750 km uzakta o mevsimde güzel olan bir rota önerisi (**Başka öner** ile değişir) ve çıkış noktandaki hava durumu var. Kayıtlı planın yokken öneri ve hava için yaklaşık konumun (1 km kadar yuvarlanmış) uygulamayı açtığında ve ana sayfaya her geldiğinde rota ve hava servislerine gönderilir. Alttaki sekmeler: **Ana sayfa, Planla, Tur, Sürüş, Geçmiş, Hava**.
 
+- **Yer değiştirince** öneri ve hava yeni yerine göre yenilenir. Aynı yerdeysen öneri değişmez, yalnızca hava yenilenir.
+- **İnternet yokken** son alınan tahmin ekranda kalır ve saate göre ilerler. Tahminin süresi dolunca "Canlı tahmin için bağlantı gerekli" yazar. Bağlantı gelince öneri ve hava kendiliğinden yenilenir.
+
 <img src="docs/rehber/04-ana-sayfa.jpg" width="240" alt="Ana sayfa">
 
 ## 3. Yolculuk planla
@@ -80,7 +83,7 @@ Bulunduğun yerden çıkıp aynı yere dönen bir tur için **Tur** sekmesini a�
 **Sürüş** sekmesinde üç yol var:
 
 - **Nereye gidiyoruz?** Plan yapmadan bir yer yaz; navigasyon bulunduğun yerden başlar. Arama kutusu il ve ilçelerin yanında akaryakıt, otel, restoran gibi işletmeleri ve sokak adreslerini de bulur. Yakınındaki yerler önce gelir.
-- **Rotasız sürüşe başla:** Rota seçmeden sür. Gittiğin yol, molalar, duruşlar, hız ve yatış yine kaydedilir.
+- **Rotasız sürüşe başla:** Rota seçmeden sür. Gittiğin yol, molalar, duruşlar, hız ve yatış yine kaydedilir. **Ayrıntılar** ekranında bulunduğun yerin şimdiki ve sonraki saatlerdeki havasını görürsün; internet zayıfsa son tahmin kalır, ne zaman alındığı altında yazar.
 - **Planlı sürüşe başla:** Kaydettiğin planlar (eski ve ileri tarihli) burada listelenir. Seçtiğin plan, bulunduğun konumdan ve şimdiki saatten başlar. Başlamadan önce mola ve konaklama planın sorulur. Planı silmek için çöp kutusuna dokun; yeni plan için **Yeni plan yap**.
 
 <p>
@@ -184,7 +187,7 @@ Sürüş sekmesinin altındaki **Güvenlik ve yatış açısı** kartında:
 
 ## 12. İpuçları
 
-- İlk kullanımdan önce Sürüş sekmesindeki **Demoyu dene** ile yola çıkmadan bir deneme sürüşü yapabilirsin.
+- İlk kullanımdan önce Sürüş sekmesindeki **Demoyu dene** ile yola çıkmadan bir deneme sürüşü yapabilirsin. Demo kayıtlı planınla, yoksa ana sayfada sana önerilen rotayla başlar.
 - Arama kutusunda il ve ilçe adını birlikte yazarak sonuçları daraltabilirsin.
 - Sürüş sırasında uygulamayı kapatmak yerine ekranı kilitleyebilirsin; mola uyarıları ve kaza algılama çalışmaya devam eder.
 - Hız sınırı, yol tabelası haritada yoksa yol türünden tahmin edilir (motosiklet: yerleşim içi 50, şehirlerarası 80, bölünmüş yol 90, otoyol 100 km/sa). Her zaman yoldaki levhalara uy.

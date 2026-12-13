@@ -354,12 +354,13 @@ export function HereWeather({ride,online,tick,onRisk}:{ride:any;online:boolean;t
   if(!at||!online)return;
   let gone=false;setBusy(true);
   resilientForecastBatch([{place:'',lat:at.lat,lng:at.lng,at:new Date().toISOString()}])
-   .then(([v])=>{if(!gone)setValue({...v,place:locate(at)});})
+   .then(([v])=>{if(!gone)setValue((old:any)=>v.error&&old?.hours?old:{...v,place:locate(at)});})
    .catch(()=>{if(!gone)setValue({error:L('Hava verisi alınamadı.','Weather data unavailable.')});})
    .finally(()=>{if(!gone)setBusy(false);});
   return()=>{gone=true;};
  },[cell,slot,online,locate]);
- const hours:any[]=value?.hours||[];
+ // A kept forecast can be hours old: start at the hour nearest to now.
+ const hours:any[]=(value?.hours||[]).filter((h:any)=>h.time+1800000>tick);
  const risks=hours.slice(0,4).flatMap((h:any)=>weatherWarnings(h).map(risk=>({h,risk}))).sort((a,b)=>b.risk.severity-a.risk.severity);
  const top=risks[0];
  useEffect(()=>{if(top)onRisk('here-'+top.risk.kind,top.risk.label+L(' · saat ',' · at ')+clock(top.h.time)+'.',top.risk.severity);},[top?.risk.kind,top?.risk.severity,onRisk]);
@@ -370,6 +371,7 @@ export function HereWeather({ride,online,tick,onRisk}:{ride:any;online:boolean;t
   {!online&&<T v="muted">{L('Bağlantı yok. Son tahmin gösteriliyor.','No connection. Showing the last forecast.')}</T>}
   {busy&&!hours.length&&<T v="muted">{L('Tahmin alınıyor…','Getting forecast…')}</T>}
   {!!value?.error&&<T v="muted">{value.error}</T>}
+  {!busy&&!!value?.hours&&!hours.length&&<T v="muted">{L('Bu saat için güncel tahmin yok.','No current forecast for this hour.')}</T>}
   {hours[0]&&<><T v="small"><T style={s.bold}>{value.place}</T> · {Math.round(hours[0].temp)}°C · {weatherDescription(hours[0].code)}</T>
    <T v="small">{L('Rüzgâr','Wind')} {num(hours[0].wind)} {L('km/sa','km/h')} · {L('Hamle','Gusts')} {num(hours[0].gust)} {L('km/sa','km/h')} · {L('Yağış','Rain')} {L(`%${hours[0].prob??'—'}`,`${hours[0].prob??'—'}%`)}</T>
    {hours.slice(1,4).map((h:any)=><T key={h.time} v="muted">{clock(h.time)} · {Math.round(h.temp)}°C · {weatherDescription(h.code)} · {L(`%${h.prob??'—'}`,`${h.prob??'—'}%`)}</T>)}

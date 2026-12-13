@@ -33,7 +33,8 @@ export async function forecastBatch(points:WeatherPoint[]) {
  if(!missing.length)return results;
  const earliest=Math.min(...missing.map(v=>v.target)),latest=Math.max(...missing.map(v=>v.target));
  const localDate=(v:number)=>new Date(v+3*3600000).toISOString().slice(0,10);
- const params=new URLSearchParams({latitude:missing.map(v=>v.p.lat.toFixed(5)).join(','),longitude:missing.map(v=>v.p.lng.toFixed(5)).join(','),hourly:'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,weather_code,snowfall',start_date:localDate(earliest),end_date:localDate(latest+3600000),timeformat:'unixtime',timezone:'Europe/Istanbul'});
+ // Each point keeps 5 hours, so an evening request needs the next day too.
+ const params=new URLSearchParams({latitude:missing.map(v=>v.p.lat.toFixed(5)).join(','),longitude:missing.map(v=>v.p.lng.toFixed(5)).join(','),hourly:'temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,weather_code,snowfall',start_date:localDate(earliest),end_date:localDate(latest+5*3600000),timeformat:'unixtime',timezone:'Europe/Istanbul'});
  const response=await json('https://api.open-meteo.com/v1/ecmwf?'+params);
  const data=Array.isArray(response)?response:[response];
  missing.forEach((v,j)=>{try{const value=forecastFromData(v.p,data[j],v.target);results[v.i]=value;if(forecasts.size>=1000)forecasts.delete(forecasts.keys().next().value!);forecasts.set(v.key,{at:Date.now(),value});}catch(e:any){results[v.i]={...v.p,error:e.message};}});
