@@ -14,7 +14,7 @@ export async function resolvePlace(place:string):Promise<WeatherPoint> {
 }
 export function forecastFromData(point:WeatherPoint,data:any,target:number) {
  const h=data?.hourly;
- if(!Array.isArray(h?.time)||!h.time.length)throw new Error('Bu noktada tahmin verisi yok.');
+ if(!Array.isArray(h?.time)||!h.time.length)throw new Error(L('Bu noktada tahmin verisi yok.','No forecast data for this point.'));
  let i=0;for(let j=1;j<h.time.length;j++)if(Math.abs(h.time[j]*1000-target)<Math.abs(h.time[i]*1000-target))i=j;
  if(Math.abs(h.time[i]*1000-target)>3600000)throw new Error(L('Geçiş saati tahmin aralığının dışında.','The pass time is outside the forecast range.'));
  const hours=h.time.slice(i,i+5).map((t:number,k:number)=>({time:t*1000,temp:h.temperature_2m?.[i+k],rain:h.precipitation?.[i+k],prob:h.precipitation_probability?.[i+k],wind:h.wind_speed_10m?.[i+k],gust:h.wind_gusts_10m?.[i+k],code:h.weather_code?.[i+k],snow:h.snowfall?.[i+k]}));

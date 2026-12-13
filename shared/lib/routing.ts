@@ -16,8 +16,8 @@ async function json(url:string,options:RequestInit={}) {
  return d;
 }
 let routeQueue:Promise<void>=Promise.resolve(),nextRouteAt=0;
-function checkAbort(signal?:AbortSignal){if(signal?.aborted)throw new DOMException('Hesaplama iptal edildi.','AbortError');}
-function waitForRoute(ms:number,signal?:AbortSignal){return new Promise<void>((resolve,reject)=>{checkAbort(signal);const abort=()=>{clearTimeout(timer);reject(new DOMException('Hesaplama iptal edildi.','AbortError'));};const timer=setTimeout(()=>{signal?.removeEventListener('abort',abort);resolve();},ms);signal?.addEventListener('abort',abort,{once:true});});}
+function checkAbort(signal?:AbortSignal){if(signal?.aborted)throw new DOMException(L('Hesaplama iptal edildi.','Calculation cancelled.'),'AbortError');}
+function waitForRoute(ms:number,signal?:AbortSignal){return new Promise<void>((resolve,reject)=>{checkAbort(signal);const abort=()=>{clearTimeout(timer);reject(new DOMException(L('Hesaplama iptal edildi.','Calculation cancelled.'),'AbortError'));};const timer=setTimeout(()=>{signal?.removeEventListener('abort',abort);resolve();},ms);signal?.addEventListener('abort',abort,{once:true});});}
 function queuedRoute<T>(action:()=>Promise<T>,signal?:AbortSignal){
  const result=routeQueue.then(async()=>{checkAbort(signal);await waitForRoute(Math.max(0,nextRouteAt-Date.now()),signal);checkAbort(signal);nextRouteAt=Date.now()+1100;return action();});
  routeQueue=result.then(()=>{},()=>{});return result;
@@ -29,7 +29,7 @@ async function requestRoute(places:any[],plan:RoutePlan,signal?:AbortSignal):Pro
  if(trip?.status!==0||!trip.summary?.length||!trip.legs?.length)throw new Error(L('Seçilen tercihlerle güzergâh bulunamadı.','No route found with the chosen preferences.'));
  const tollKnown=typeof trip.summary.has_toll==='boolean'||trip.legs.every((l:any)=>typeof l.summary?.has_toll==='boolean');
  const hasToll=trip.summary.has_toll===true||trip.legs.some((l:any)=>l.summary.has_toll===true);
- if(plan.tolls==='avoid'&&(!tollKnown||hasToll))throw new Error(L('Ücretsiz güzergâh doğrulanamadı. Başka ara duraklar seç veya ücretli geçişe izin ver.','A toll-free route could not be confirmed. Pick other stops or allow tolls.'));
+ if(plan.tolls==='avoid'&&(!tollKnown||hasToll))throw new Error(L('Ücretsiz güzergâh doğrulanamadı. Başka duraklar seç veya ücretli geçişe izin ver.','A toll-free route could not be confirmed. Pick other stops or allow tolls.'));
  const hasUTurn=plan.continuousLoop?trip.legs.some((leg:any)=>leg.maneuvers?.some((m:any)=>m.type===12||m.type===13)):undefined;
  const geometry:number[][]=[];
  const legEndpoints:number[][]=[];
@@ -123,7 +123,7 @@ export async function suggestStops(plan:RoutePlan){
 export async function stopSuggestions(plan:RoutePlan){
  try{const result=await suggestStops(plan);if(!result.places.length&&result.warning.includes(L('alınamadı','could not be loaded')))throw new Error(result.warning);return result;}catch{
   const r=await fetch('/api/stop-suggestions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(routeRequest(plan)),signal:AbortSignal.timeout(35000)});
-  const data:any=await r.json();if(!r.ok)throw new Error(data.error||L('Ara duraklar alınamadı.','Stops could not be loaded.'));return data;
+  const data:any=await r.json();if(!r.ok)throw new Error(data.error||L('Duraklar alınamadı.','Stops could not be loaded.'));return data;
  }
 }
 export async function calculateRoute(plan:RoutePlan):Promise<Road> {
@@ -141,7 +141,7 @@ export async function calculateContinuation(plan:RoutePlan & {route:Road}, locat
   id:'remaining-'+i,name:p.place,label:p.place,kind:'Ara durak',lat:p.lat,lng:p.lng,
  });
  const remaining=stops.slice(1,-1).slice(nextStop).map(toPlace);
- const originPlace={id:'current-location',name:'Mevcut konum',label:'Mevcut konum',kind:'Konum',lat:location.lat,lng:location.lng};
+ const originPlace={id:'current-location',name:L('Mevcut konum','Current location'),label:L('Mevcut konum','Current location'),kind:'Konum',lat:location.lat,lng:location.lng};
  const destinationPlace=toPlace(stops.at(-1)!,stops.length);
  const next={...plan,continuousLoop:false,origin:originPlace.label,originPlace,destination:destinationPlace.label,destinationPlace,via:remaining.map(p=>p.name).join(', ').slice(0,900),viaPlaces:remaining,selectedStops:[],lodgingStops:[]};
  return {...next,route:await calculateRoute(next)};

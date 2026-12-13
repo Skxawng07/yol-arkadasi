@@ -18,7 +18,8 @@ export function T({children,style,v='body',role,numberOfLines}:TProps){
 export const Card=({children,style}:{children:ReactNode;style?:ViewStyle})=><View style={[s.card,style]}>{children}</View>;
 export const Row=({children,style}:{children:ReactNode;style?:ViewStyle})=><View style={[s.row,style]}>{children}</View>;
 export const Notice=({children}:{children:ReactNode})=><View style={s.notice}><T role="alert">{children}</T></View>;
-export const Line=({label,value}:{label:string;value:ReactNode})=><Row style={s.line}><T v="muted">{label}</T><T style={s.bold}>{value}</T></Row>;
+// Both texts grow: Android can measure a text a hair too narrow and drop its last word.
+export const Line=({label,value}:{label:string;value:ReactNode})=><Row style={s.line}><T v="muted" style={{flexGrow:1}}>{label}</T><T style={[s.bold,{flexGrow:1,textAlign:'right'}]}>{value}</T></Row>;
 
 type BtnProps={title:string;onPress?:()=>void;kind?:'primary'|'secondary'|'danger'|'text';icon?:ReactNode;disabled?:boolean;style?:ViewStyle};
 export function Btn({title,onPress,kind='secondary',icon,disabled,style}:BtnProps){
@@ -66,10 +67,10 @@ export function DateField({label,value,onChange,disabled}:{label:string;value:st
 
 export function Sheet({visible,title,icon,onClose,busy,children}:{visible:boolean;title:string;icon?:ReactNode;onClose:()=>void;busy?:boolean;children:ReactNode}){
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={()=>{if(!busy)onClose();}}>
-  <Pressable style={s.backdrop} onPress={()=>!busy&&onClose()} accessibilityLabel="Pencereyi kapat"/>
+  <Pressable style={s.backdrop} onPress={()=>!busy&&onClose()} accessibilityLabel={L('Pencereyi kapat','Close')}/>
   <View style={s.sheet}><ScrollView contentContainerStyle={{gap:12,paddingBottom:24}} keyboardShouldPersistTaps="handled">
    <Row style={{justifyContent:'space-between'}}><View style={s.icon}>{icon}</View>
-    <Pressable accessibilityRole="button" accessibilityLabel="Pencereyi kapat" disabled={busy} onPress={onClose} hitSlop={12}><X size={22} color={c.ink}/></Pressable></Row>
+    <Pressable accessibilityRole="button" accessibilityLabel={L('Pencereyi kapat','Close')} disabled={busy} onPress={onClose} hitSlop={12}><X size={22} color={c.ink}/></Pressable></Row>
    <T v="h2">{title}</T>{children}</ScrollView></View>
  </Modal>;
 }

@@ -69,7 +69,7 @@ export function nearbyProvinceLabel({lat,lng}:Point){
 export function createWeatherLocator([provinceData,districtData]:RawBoundary[][]){
  const provinceBounds=prepare(provinceData),districtBounds=prepare(districtData);
  return ({lat,lng}:Point)=>{
-  if(!Number.isFinite(lat)||!Number.isFinite(lng))return 'Konum belirlenemedi';
+  if(!Number.isFinite(lat)||!Number.isFinite(lng))return L('Konum belirlenemedi','Location unknown');
   const x=lng*100000,y=lat*100000,scaleX=Math.cos(lat*Math.PI/180);
   const distance=(polygons:Polygon[])=>Math.min(...polygons.flatMap(p=>p.rings.map(r=>edgeDistanceSquared(x,y,r,scaleX))));
   const matches=provinceBounds.map(p=>({name:p.name,polygons:p.polygons.filter(g=>contains(x,y,g))})).filter(p=>p.polygons.length);

@@ -1,3 +1,4 @@
+import {L} from './i18n.mjs';
 // Sample along GeoJSON road geometry, never a straight line between towns.
 export function haversineKm(a, b) {
   const rad = Math.PI / 180;
@@ -6,11 +7,11 @@ export function haversineKm(a, b) {
   return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
 }
 export function sampleRoad(geometry, spacingKm, roadKm, stops = []) {
-  if (![.25, 1, 5, 10, 35].includes(spacingKm) || geometry.length < 2 || !geometry.every(p => p.length >= 2 && p.every(Number.isFinite))) throw new Error('Yol geometrisi geçersiz.');
+  if (![.25, 1, 5, 10, 35].includes(spacingKm) || geometry.length < 2 || !geometry.every(p => p.length >= 2 && p.every(Number.isFinite))) throw new Error(L('Yol geometrisi geçersiz.','The road geometry is invalid.'));
   const distances = [0];
   for (let i = 1; i < geometry.length; i++) distances.push(distances[i - 1] + haversineKm(geometry[i - 1], geometry[i]));
   const length = distances.at(-1), totalKm = roadKm || length;
-  if (!(length > 0) || !(totalKm > 0) || totalKm > 10000) throw new Error('Güzergâh uzunluğu desteklenmiyor.');
+  if (!(length > 0) || !(totalKm > 0) || totalKm > 10000) throw new Error(L('Güzergâh uzunluğu desteklenmiyor.','This route length is not supported.'));
   const targets = [{distanceKm: 0}, {distanceKm: totalKm}];
   for (let km = spacingKm; km < totalKm; km += spacingKm) targets.push({distanceKm: km});
   for (const stop of stops) targets.push({...stop, distanceKm: Math.max(0, Math.min(totalKm, stop.distanceKm))});

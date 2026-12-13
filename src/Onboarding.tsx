@@ -14,7 +14,7 @@ export const tourSteps=()=>getLang()==='en'?[
  {tab:'history',title:'6 · Your road log',text:'Finished trips are saved with their stops; share them as a story card or GPX. Ride safe!'},
 ]:[
  {tab:'overview',title:'Hoş geldin!',text:'Yol Arkadaşı rotanı planlar, molalarını hatırlatır ve sürüşünü kaydeder. Kısa bir tur yapalım.'},
- {tab:'plan',title:'1 · Yolculuğunu planla',text:'Başlangıç, varış ve ara durakları yaz. Güzergâh, mola ve konaklama saatleri otomatik hesaplanır.'},
+ {tab:'plan',title:'1 · Yolculuğunu planla',text:'Başlangıç, varış ve durakları yaz. Güzergâh, mola ve konaklama saatleri otomatik hesaplanır.'},
  {tab:'tour',title:'2 · Tur oluştur',text:'Kısa, orta veya uzun tur seç; bulunduğun yerden çıkıp farklı yoldan dönen halkalar önerilir. Keşif turu yakındaki tarihî ve manzaralı yerleri kendisi seçer.'},
  {tab:'weather',title:'3 · Yolun havası',text:'Güzergâh üstündeki noktaların havasını, oradan geçeceğin saate göre gör.'},
  {tab:'ride',title:'4 · Sürüş asistanı',text:'Sesli yol tarifi, mola uyarıları, yakındaki kamera, akaryakıt noktaları ve hız sınırı seninle. Plan yapmadan çıkacaksan Rotasız sürüşe başla; sürüşün yine kaydedilir. Telefonu yalnızca güvenli bir yerde durunca kullan.'},

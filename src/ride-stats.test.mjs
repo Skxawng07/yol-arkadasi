@@ -41,8 +41,8 @@ test('riding stretches skip stops, including an open one',()=>{
  assert.equal(longestStint(ride),50*M);
 });
 test('night riding counts only the dark minutes',()=>{
- // Siirt, 1 June 2026: sunset about 16:28 UTC (19:28 local). Ride 16:00–18:00 UTC.
- const start=Date.UTC(2026,5,1,16),ride={startedAt:start,endedAt:start+120*M,events:[],track:[{lat:37.93,lng:41.94}]};
+ // İzmir, 1 June 2026: sunset about 17:25 UTC (20:25 local). Ride 17:00–19:00 UTC.
+ const start=Date.UTC(2026,5,1,17),ride={startedAt:start,endedAt:start+120*M,events:[],track:[{lat:38.42,lng:27.14}]};
  const night=nightMs(ride);
  assert.ok(night>80*M&&night<100*M,String(night/M));
  assert.equal(nightMs({...ride,track:[],location:null}),null);

@@ -1,6 +1,6 @@
 # Yol Arkadaşı · Kullanım rehberi
 
-Sürüm 1.0.1 · Ekranlar uygulamanın kendisinden alındı.
+Sürüm 1.0.3 · Ekranlar uygulamanın kendisinden alındı.
 
 1. [Kurulum ve ilk açılış](#1-kurulum-ve-ilk-açılış)
 2. [Ana sayfa](#2-ana-sayfa)
@@ -40,7 +40,7 @@ Sürüm 1.0.1 · Ekranlar uygulamanın kendisinden alındı.
 
 ## 2. Ana sayfa
 
-Ana sayfada **Yolculuk planla** düğmesi, örnek bir rota fikri ve çıkış noktandaki hava durumu var. Alttaki sekmeler: **Ana sayfa, Planla, Tur, Sürüş, Geçmiş, Hava**.
+Ana sayfada **Yolculuk planla** düğmesi, bulunduğun konumdan 500–750 km uzakta o mevsimde güzel olan bir rota önerisi (**Başka öner** ile değişir) ve çıkış noktandaki hava durumu var. Kayıtlı planın yokken öneri ve hava için yaklaşık konumun (1 km kadar yuvarlanmış) uygulama açılınca rota ve hava servislerine gönderilir. Alttaki sekmeler: **Ana sayfa, Planla, Tur, Sürüş, Geçmiş, Hava**.
 
 <img src="docs/rehber/04-ana-sayfa.jpg" width="240" alt="Ana sayfa">
 
@@ -48,7 +48,7 @@ Ana sayfada **Yolculuk planla** düğmesi, örnek bir rota fikri ve çıkış no
 
 Uzun bir yolculuğu önceden planlamak için **Planla** sekmesini kullan.
 
-1. **Yolunu çiz:** Başlangıç ve varış seç. İl, ilçe, işletme, adres veya tarihî ve önemli yerleri arayabilirsin. En fazla 3 ara durak ekleyebilirsin.
+1. **Yolunu çiz:** Başlangıç ve varış seç. İl, ilçe, işletme, adres veya tarihî ve önemli yerleri arayabilirsin. En fazla 3 durak ekleyebilirsin.
 2. **Geçiş tercihi** (ücretli / ücretsiz) ve **yol tercihi** (en kısa, en hızlı, manzaralı) seç.
 3. **Güzergâhı hesapla**ya dokun. Geçiş süreleri Türkiye hız sınırlarına göre ya da senin gireceğin ortalama hıza göre hesaplanır. **Hareket zamanı**nı da buradan ayarlarsın.
 4. **Ritmini belirle:** Saatlik mola ve 4 saatlik uzun mola sürelerini yaz.

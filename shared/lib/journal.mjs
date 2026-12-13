@@ -11,7 +11,7 @@ function journalDetails(trip){
  return {plan,track,total,route,rest};
 }
 
-const duration=ms=>{const minutes=Math.round((ms||0)/60000);return Math.floor(minutes/60)+' sa '+minutes%60+' dk';};
+const duration=ms=>{const minutes=Math.round((ms||0)/60000);return Math.floor(minutes/60)+L(' sa ',' h ')+minutes%60+L(' dk',' min');};
 
 export function journalText(trip){
  const {plan,track,total,route,rest}=journalDetails(trip);

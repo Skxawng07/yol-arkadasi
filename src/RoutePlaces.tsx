@@ -26,7 +26,7 @@ export default function RoutePlaces({plan,onChange,disabled}:{plan:RoutePlan;onC
   if(!scenic||disabled)return;
   if((!plan.originPlace&&!exactLocal(plan.origin))||(!plan.destinationPlace&&!exactLocal(plan.destination))){setWarning(L('Otomatik öneriler için başlangıç ve varışı arama listesinden seç.','Pick start and destination from the search list for automatic suggestions.'));return;}
   if(plan.origin.trim()===plan.destination.trim()){setWarning(L('Başlangıç ve varış farklı olmalı.','Start and destination must differ.'));return;}
-  const timer=setTimeout(()=>{setBusy(true);stopSuggestions(plan).then(r=>{if(!gone){setSuggestions(r.places);setWarning(r.warning||'');}}).catch(e=>{if(!gone)setWarning(e.message||L('Ara duraklar alınamadı.','Stops could not be loaded.'));}).finally(()=>{if(!gone)setBusy(false);});},800);
+  const timer=setTimeout(()=>{setBusy(true);stopSuggestions(plan).then(r=>{if(!gone){setSuggestions(r.places);setWarning(r.warning||'');}}).catch(e=>{if(!gone)setWarning(e.message||L('Duraklar alınamadı.','Stops could not be loaded.'));}).finally(()=>{if(!gone)setBusy(false);});},800);
   return()=>{gone=true;clearTimeout(timer);};
  },[key,scenic,disabled,retry]);
  function setManual(next:Place[]){onChange({viaPlaces:next,via:next.map(p=>p.name).join(', '),selectedStops:[]});}
@@ -53,14 +53,14 @@ export default function RoutePlaces({plan,onChange,disabled}:{plan:RoutePlan;onC
   <Btn kind="text" title={L('Başlangıç ve varışı değiştir','Swap start and destination')} disabled={disabled} icon={<ArrowDownUp size={16} color={c.orange}/>} onPress={()=>onChange({origin:plan.destination,destination:plan.origin,originPlace:plan.destinationPlace,destinationPlace:plan.originPlace,viaPlaces:manual.length?[...manual].reverse():undefined,via:manual.map(p=>p.name).reverse().join(', '),selectedStops:[]})}/>
   <PlaceInput label={L('Varış','Destination')} value={plan.destination} disabled={disabled} onText={destination=>onChange({destination,destinationPlace:null,selectedStops:[]})} onPick={p=>onChange({destination:p.label,destinationPlace:p,selectedStops:[]})}/>
   <T v="muted">{placeCoverage.provinces} {L('il','provinces')} · {placeCoverage.districts} {L('ilçe · Haritada kayıtlı tarihî ve önemli yerler.','districts · Historic and notable places on the map.')}</T>
-  <PlaceInput label={L('Kendi ara durağını ekle','Add your own stop')} value={viaQuery} disabled={disabled||manual.length>=3} placeholder={manual.length>=3?L('3 ara durak eklendi','3 stops added'):L('İl, ilçe veya ziyaret noktası ara','Search a province, district or place to visit')} onText={setViaQuery} onPick={p=>{if(!manual.some(v=>v.id===p.id))setManual([...manual,p]);setViaQuery('');}}/>
+  <PlaceInput label={L('Kendi durağını ekle','Add your own stop')} value={viaQuery} disabled={disabled||manual.length>=3} placeholder={manual.length>=3?L('3 durak eklendi','3 stops added'):L('İl, ilçe veya ziyaret noktası ara','Search a province, district or place to visit')} onText={setViaQuery} onPick={p=>{if(!manual.some(v=>v.id===p.id))setManual([...manual,p]);setViaQuery('');}}/>
   {manual.length>0&&<Row>{manual.map((p,i)=><Chip key={p.id} label={(i+1)+'. '+p.label} disabled={disabled} onRemove={()=>setManual(manual.filter((_,j)=>i!==j))}/>)}</Row>}
   <Choice label={L('Geçiş tercihi','Toll preference')} disabled={disabled} value={plan.tolls||'allow'} options={[['allow',L('Ücretli geçiş kullanılabilir','Tolls allowed')],['avoid',L('Ücretsiz geçiş','Toll-free')]]} onChange={tolls=>onChange({tolls,selectedStops:[]})}/>
   <Choice label={L('Yol tercihi','Road preference')} disabled={disabled} value={plan.routeStyle||'shortest'} options={[['shortest',L('En kısa','Shortest')],['fastest',L('En hızlı','Fastest')],['scenic',L('Manzaralı','Scenic')]]} onChange={routeStyle=>onChange({routeStyle,selectedStops:[]})}/>
   <T v="muted">{L('Bir geçiş ve bir yol tercihi birlikte uygulanır.','One toll and one road preference apply together.')}</T>
   {scenic&&<Card style={{backgroundColor:c.bg}}>
    <Row style={{justifyContent:'space-between'}}><View style={{flex:1}}><T v="h3">{L('Yol üstünde keşfet.','Discover along the way.')}</T><T v="muted">{plan.tolls==='avoid'?L('Ücretsiz geçiş','Toll-free'):L('Ücretli geçişe izin verilen','Tolls allowed')} {L('güzergâh çevresindeki öneriler','route · nearby suggestions')} · {selected.length}/3 {L('seçildi','picked')}</T></View>
-    <Btn kind="text" title="Yenile" disabled={disabled||busy} onPress={()=>setRetry(v=>v+1)}/></Row>
+    <Btn kind="text" title={L('Yenile','Refresh')} disabled={disabled||busy} onPress={()=>setRetry(v=>v+1)}/></Row>
    {selected.length>0&&<Row>{selected.map(p=><Chip key={p.id} label={p.name} disabled={disabled} onRemove={()=>toggle(p)}/>)}</Row>}
    {busy&&<Row><ActivityIndicator color={c.orange}/><T v="small">{L('Güzergâha uygun tarihî ve manzaralı yerler aranıyor…','Searching historic and scenic places along the route…')}</T></Row>}
    {!!warning&&<T v="small" role="alert">{warning}</T>}
@@ -76,7 +76,7 @@ export default function RoutePlaces({plan,onChange,disabled}:{plan:RoutePlan;onC
        :entry?.error?<Row><T v="small">{L('Ek yol ve süre hesaplanamadı.','Extra distance and time could not be calculated.')}</T><Btn kind="text" title={L('Tekrar hesapla','Calculate again')} onPress={()=>{setEstimateState(previous=>({...previous,values:{...previous.values,[p.id]:{}}}));setEstimateRetry(v=>v+1);}}/></Row>
        :<T v="muted">{L('Ek yol ve süre hesaplanıyor…','Calculating extra distance and time…')}</T>}
       <T v="muted">{L(`${Math.round(p.distanceKm||0)}. km yakınında · yola kuş uçuşu ${(p.gapKm||0).toFixed(1)} km`,`near km ${Math.round(p.distanceKm||0)} · ${(p.gapKm||0).toFixed(1)} km from the road as the crow flies`)}</T>
-      {p.osmUrl&&<Btn kind="text" title="Haritada incele ↗" onPress={()=>open(p.osmUrl!)}/>}
+      {p.osmUrl&&<Btn kind="text" title={L('Haritada incele ↗','View on the map ↗')} onPress={()=>open(p.osmUrl!)}/>}
      </Card>;
     })}
     {!visible.length&&<T v="small">{L('Bu türde öneri bulunmadı. Tümü seçeneğini kullanabilirsin.','No suggestions of this type. Try All.')}</T>}

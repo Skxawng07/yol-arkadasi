@@ -15,7 +15,7 @@ const listeners=new Set<()=>void>();
 const set=(patch:Partial<NavState>)=>{if(state){state={...state,...patch};listeners.forEach(fn=>fn());}};
 export function useNav(){return useSyncExternalStore(fn=>{listeners.add(fn);return()=>{listeners.delete(fn);};},()=>state);}
 
-export const short=(m:number)=>m>=1000?(m/1000).toFixed(m>=10000?0:1).replace('.',',')+' km':Math.round(m/10)*10+' m';
+export const short=(m:number)=>m>=1000?(m/1000).toFixed(m>=10000?0:1).replace('.',L(',','.'))+' km':Math.round(m/10)*10+' m';
 // A turn instruction cuts off whatever is being said; a camera warning waits its turn.
 const say=(text:string,interrupt=true)=>{if(state&&!state.muted){if(interrupt)Speech.stop();Speech.speak(text,{language:speechLang()});}};
 

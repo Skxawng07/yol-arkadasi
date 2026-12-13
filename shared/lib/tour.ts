@@ -64,7 +64,7 @@ function circlePoints(home:Place,bearing:number,r:number,count:number){
 }
 
 // Points snap to tertiary-or-better roads only, so the loop does not detour into a dead-end street.
-// (Tried: snapping to nearby villages via Photon. Slower and found fewer loops in Siirt and Van.)
+// (Tried: snapping to nearby villages via Photon. Slower and found fewer loops.)
 function loopPoints(home:Place,bearing:number,r:number,count:number):Place[]{
  return circlePoints(home,bearing,r,count).map((point,i)=>({id:'tour-'+i,name:L('Tur noktası','Tour point'),label:L('Tur noktası','Tour point'),kind:'Ara durak',minRoadClass:'tertiary',...point}));
 }

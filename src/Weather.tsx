@@ -7,6 +7,7 @@ import {readWeatherSnapshot,resilientForecastBatch,saveWeatherSnapshot,weatherDe
 import {sampleRoad} from '../shared/lib/route-sampling.mjs';
 import {buildWeatherTiming,istanbulInput,istanbulTime,mergeLodgings,PLAN_SPEEDS,projectLodging,weatherWarnings} from '../shared/lib/weather-timing.mjs';
 import {futureLodgings,liveTimingAnchor,upcomingPoint} from '../shared/lib/live-route.mjs';
+import {kmMark} from '../shared/lib/detour-format.mjs';
 import {loadWeatherLocator,nearbyProvinceLabel} from '../shared/lib/weather-location';
 import type {Lodging,WeatherSchedule} from '../shared/lib/weather-timing-types';
 import {morningAdviceKey,useMorningAdvice} from '../shared/app/morning-advice';
@@ -47,7 +48,7 @@ export function LodgingRoute({road,timing,onChoose,disabled=false,online=true}:{
  function suggestion(event:Event){
   const point=sampleRoad(road.geometry,35,road.totalKm,[{distanceKm:event.distanceKm}]).points.find(p=>Math.abs(p.distanceKm-event.distanceKm)<.001);
   const coords=Number.isFinite(event.lat)&&Number.isFinite(event.lng)?{lat:event.lat,lng:event.lng}:point;
-  return coords?{lat:coords.lat,lng:coords.lng,id:event.id,label:locate?.(coords)||'Konum belirleniyor',distanceKm:event.distanceKm,startAt:event.startAt,minutes:event.minutes}:null;
+  return coords?{lat:coords.lat,lng:coords.lng,id:event.id,label:locate?.(coords)||L('Konum belirleniyor','Finding location'),distanceKm:event.distanceKm,startAt:event.startAt,minutes:event.minutes}:null;
  }
  async function choose(stay:RouteStay){
   setBusy(true);setError('');
@@ -64,7 +65,7 @@ export function LodgingRoute({road,timing,onChoose,disabled=false,online=true}:{
    if(!place)return null;
    return <View key={event.id} style={{gap:6,borderTopWidth:1,borderColor:c.line,paddingTop:10}}>
     <T style={s.bold}>{L(`${i+1}. gece`,`Night ${i+1}`)} · {place.label}</T>
-    <T v="small">{Math.round(place.distanceKm)}. km · {date(place.startAt)} {L('giriş','check-in')}</T>
+    <T v="small">{kmMark(place.distanceKm)} · {date(place.startAt)} {L('giriş','check-in')}</T>
     {event.morning&&<MorningSummary morning={event.morning} startAt={event.startAt} endAt={event.endAt} online={online}/>}
     {!disabled&&event.status!=='started'&&<Row>
      {event.kind==='auto-night'&&<Btn title={L('Öneriyi kabul et','Accept suggestion')} disabled={busy||!locate} onPress={()=>void choose(place)}/>}
@@ -72,7 +73,7 @@ export function LodgingRoute({road,timing,onChoose,disabled=false,online=true}:{
     </Row>}
     {!disabled&&editing===event.id&&<View style={{gap:6}}>
      <T v="small">{L('Güzergâhta önceki ve sonraki yerler','Earlier and later places on the route')}</T>
-     {points.map(p=><Btn key={p.distanceKm} title={p.side+' · '+p.label+' · '+Math.round(p.distanceKm)+'. km'} disabled={busy} onPress={()=>void choose({...place,lat:p.lat,lng:p.lng,label:p.label,distanceKm:p.distanceKm})}/>)}
+     {points.map(p=><Btn key={p.distanceKm} title={p.side+' · '+p.label+' · '+kmMark(p.distanceKm)} disabled={busy} onPress={()=>void choose({...place,lat:p.lat,lng:p.lng,label:p.label,distanceKm:p.distanceKm})}/>)}
      {!points.length&&<T v="small">{L('Bu güzergâhta doğrulanabilen başka il veya ilçe bulunamadı.','No other verifiable province or district found on this route.')}</T>}
     </View>}
    </View>;
@@ -82,7 +83,7 @@ export function LodgingRoute({road,timing,onChoose,disabled=false,online=true}:{
  </Card>;
 }
 
-const elapsed=(sec:number)=>{const m=Math.round(sec/60);return (m>=60?Math.floor(m/60)+' sa ':'')+m%60+' dk';};
+const elapsed=(sec:number)=>{const m=Math.round(sec/60);return (m>=60?Math.floor(m/60)+L(' sa ',' h '):'')+m%60+L(' dk',' min');};
 function WeatherTimingEditor({plan,schedule,timing,planning,seed,onApply}:{plan:any;schedule:WeatherSchedule;timing:Timing|null;planning:boolean;seed:LodgingSeed|null;onApply:(schedule:WeatherSchedule,focus?:string)=>void}){
  const [speed,setSpeed]=useState(schedule);
  const [query,setQuery]=useState(''),[lat,setLat]=useState(''),[lng,setLng]=useState(''),[start,setStart]=useState(()=>istanbulInput()),[status,setStatus]=useState<'planned'|'started'>('planned'),[anchor,setAnchor]=useState<LodgingSeed|null>(null),[notice,setNotice]=useState(''),[locating,setLocating]=useState(false);
@@ -109,7 +110,7 @@ function WeatherTimingEditor({plan,schedule,timing,planning,seed,onApply}:{plan:
   if(!Number.isFinite(at)){setNotice(L('Konaklama başlangıcını gir.','Enter when the overnight stay starts.'));return;}
   if(stayStatus==='started'&&at>Date.now()+60000){setNotice(L('Başlamış konaklama için geçmiş veya şimdiki saati seç.','For a stay already started, pick a past or current time.'));return;}
   const existing=schedule.lodgings.find(p=>p.id===editingId)||schedule.lodgings.find(p=>Math.abs(p.lat-la)<.00015&&Math.abs(p.lng-ln)<.00015);
-  if(!existing&&schedule.lodgings.length>=5){setNotice('En fazla 5 konaklama ekleyebilirsin.');return;}
+  if(!existing&&schedule.lodgings.length>=5){setNotice(L('En fazla 5 konaklama ekleyebilirsin.','You can add at most 5 overnight stays.'));return;}
   const p:Lodging={id:existing?.id||crypto.randomUUID(),label:query.trim()||L('Konaklama noktası','Overnight place'),lat:la,lng:ln,startAt:at,minutes,status:stayStatus,...(anchor&&anchor.lat===la&&anchor.lng===ln?{distanceKm:anchor.distanceKm,routeKey:anchor.routeKey}:{})};
   setNotice('');setEditingId(null);onApply({...schedule,lodgings:[...schedule.lodgings.filter(v=>v.id!==p.id),p]},p.id);
  }
@@ -126,15 +127,15 @@ function WeatherTimingEditor({plan,schedule,timing,planning,seed,onApply}:{plan:
   <T v="h3">{L('Konaklama ekle','Add overnight stay')}</T><T v="muted">{L('Yeri ve başlangıç saatini seç. Çıkış ertesi sabaha planlanır.','Pick the place and start time. Departure is planned for the next morning.')}</T>
   <PlaceInput label={L('Konaklama yeri','Overnight place')} value={query} onText={t=>{locationRun.current++;setLocating(false);setQuery(t);setAnchor(null);setLat('');setLng('');}} onPick={p=>void pick(p)}/>
   <Fold title={L('Güzergâhtaki bir durağı seç','Pick a stop on the route')}>{road.stops.map((p:any,i:number)=><Btn key={i} title={p.place+' · '+Math.round(p.distanceKm)+' km'} onPress={()=>{locationRun.current++;setLocating(false);choose({label:p.place,lat:p.lat,lng:p.lng,distanceKm:p.distanceKm,routeKey:road.key});}}/>)}</Fold>
-  <Row><View style={{flex:1}}><Field label={L('Enlem','Latitude')} keyboardType="decimal-pad" value={lat} placeholder="37.9000" onChangeText={t=>{setAnchor(null);setLat(t);}}/></View><View style={{flex:1}}><Field label={L('Boylam','Longitude')} keyboardType="decimal-pad" value={lng} placeholder="41.9000" onChangeText={t=>{setAnchor(null);setLng(t);}}/></View></Row>
+  <Row><View style={{flex:1}}><Field label={L('Enlem','Latitude')} keyboardType="decimal-pad" value={lat} placeholder="38.4200" onChangeText={t=>{setAnchor(null);setLat(t);}}/></View><View style={{flex:1}}><Field label={L('Boylam','Longitude')} keyboardType="decimal-pad" value={lng} placeholder="27.1400" onChangeText={t=>{setAnchor(null);setLng(t);}}/></View></Row>
   <Btn title={locating?L('Konum alınıyor…','Getting location…'):L('Konumumu kullan','Use my location')} disabled={locating} icon={<LocateFixed size={16} color={c.ink}/>} onPress={()=>void gps()}/>
-  {preview&&<T v="small">{L('Yaklaşık','About')} {Math.round(preview.distanceKm)}. km{preview.gapKm>.5?L(' · rotaya '+preview.gapKm.toFixed(1)+' km uzakta. Geçiş hesabı en yakın yol noktasından devam eder.',' · '+preview.gapKm.toFixed(1)+' km off the route. Pass times continue from the nearest road point.'):''}</T>}
+  {preview&&<T v="small">{L('Yaklaşık','About')} {kmMark(preview.distanceKm)}{preview.gapKm>.5?L(' · rotaya '+preview.gapKm.toFixed(1)+' km uzakta. Geçiş hesabı en yakın yol noktasından devam eder.',' · '+preview.gapKm.toFixed(1)+' km off the route. Pass times continue from the nearest road point.'):''}</T>}
   <DateField label={L('Konaklama başlangıcı','Overnight start')} value={start} onChange={setStart}/>
   <Choice label={L('Durum','Status')} value={status} options={[['planned',L('Planlandı','Planned')],['started',L('Başladı','Started')]]} onChange={setStatus}/>
   <Row><Btn title={L('Şimdi başladı','Started now')} disabled={locating} onPress={()=>saveStay(true)}/><Btn kind="primary" title={editingId?L('Konaklamayı güncelle','Update overnight stay'):L('Konaklamayı ekle','Add overnight stay')} disabled={locating} onPress={()=>saveStay()}/></Row>
   {!!notice&&<Notice>{notice}</Notice>}
-  {timing&&timing.events.length>0&&<Fold title={'Mola ve konaklama saatleri · '+timing.events.length}>{timing.events.map(e=><View key={e.id} style={{borderTopWidth:1,borderColor:c.line,paddingVertical:6}}>
-   <T style={s.bold}>{e.label}</T><T v="muted">{Math.round(e.distanceKm)}. km · {e.kind==='overnight'?(e.actualEndAt?L('Tamamlandı','Completed'):e.status==='started'?L('Başladı','Started'):L('Planlandı','Planned')):e.kind==='auto-night'?L('Tahmini konaklama','Estimated overnight stay'):L('Planlı mola','Planned break')}</T>
+  {timing&&timing.events.length>0&&<Fold title={L('Mola ve konaklama saatleri · ','Break and overnight times · ')+timing.events.length}>{timing.events.map(e=><View key={e.id} style={{borderTopWidth:1,borderColor:c.line,paddingVertical:6}}>
+   <T style={s.bold}>{e.label}</T><T v="muted">{kmMark(e.distanceKm)} · {e.kind==='overnight'?(e.actualEndAt?L('Tamamlandı','Completed'):e.status==='started'?L('Başladı','Started'):L('Planlandı','Planned')):e.kind==='auto-night'?L('Tahmini konaklama','Estimated overnight stay'):L('Planlı mola','Planned break')}</T>
    <T v="small">{date(e.startAt)} → {date(e.endAt)}</T>{e.kind==='overnight'&&e.requestedStartAt<e.startAt-60000&&<T v="muted">{L('Tahmini varışa göre başlangıç güncellendi.','Start updated from the estimated arrival.')}</T>}</View>)}</Fold>}
   {schedule.lodgings.map(p=><View key={p.id} style={{borderTopWidth:1,borderColor:c.line,paddingTop:8,gap:4}}>
    <T style={s.bold}>{p.label}</T><T v="muted">{date(p.startAt)} · {p.actualEndAt?L('Tamamlandı','Completed'):p.status==='started'?L('Başladı','Started'):L('Planlandı','Planned')}</T>
@@ -204,7 +205,7 @@ export function WeatherPanel({plan,active,online,fresh,tick,onPlan,onSchedule,on
      const location={lat:stay?.lat??p.lat,lng:stay?.lng??p.lng};
      return {...p,...location,id:'forecast-point-'+i,place:name(location),at:new Date(at).toISOString()};
     });
-    let all:any[]=points.map(p=>({...p,pending:true}));if(id!==request.current)return;setValues(all);setProgress('0 / '+points.length+' nokta');
+    let all:any[]=points.map(p=>({...p,pending:true}));if(id!==request.current)return;setValues(all);setProgress('0 / '+points.length+L(' nokta',' points'));
     for(let start=0;start<points.length;start+=20){
      if(id!==request.current)return;
      const query=points.slice(start,start+20).map(p=>({place:p.place.slice(0,150),lat:p.lat,lng:p.lng,distanceKm:p.distanceKm,at:p.at}));
@@ -217,7 +218,7 @@ export function WeatherPanel({plan,active,online,fresh,tick,onPlan,onSchedule,on
       const last=stored.find(s=>Math.abs(s.distanceKm-v.distanceKm)<.01);
       return last?{...v,hours:last.hours,fetchedAt:last.fetchedAt,previousAt:last.at,stale:true,error:row.error,pending:false}:{...v,error:row.error,pending:false};
      });
-     setValues(all);setProgress(Math.min(start+20,points.length)+' / '+points.length+' nokta');
+     setValues(all);setProgress(Math.min(start+20,points.length)+' / '+points.length+L(' nokta',' points'));
     }
     saveWeatherSnapshot(key,all);
    }catch(e){if(id===request.current){setValues(saved);setError(e instanceof Error?e.message:L('Güzergâh tahmini hazırlanamadı.','The route forecast could not be prepared.'));}}
@@ -236,7 +237,7 @@ export function WeatherPanel({plan,active,online,fresh,tick,onPlan,onSchedule,on
   {!road?<Card><T v="h2">{L('Önce güzergâhını hesapla.','Calculate your route first.')}</T><T>{L('Hava noktaları, seçtiğin güzergâh üzerinden alınır.','Weather points are taken along your chosen route.')}</T><Btn kind="primary" title={L('Yolculuk planına git','Go to trip plan')} onPress={onPlan}/></Card>:<>
    {alerts.length>0&&<Card style={{borderColor:c.orange}}><Row><AlertTriangle size={20} color={c.danger}/><T v="h3">{L('Güzergâh uyarıları','Route warnings')} · {alerts.length} {L('nokta','points')}</T></Row>
     {alerts.map(({point,warnings})=><Pressable key={point.id} accessibilityRole="button" accessibilityHint={L('Bu noktanın hava kartına gider','Goes to this point’s weather card')} onPress={()=>{const y=cardY.current[point.id];if(y!=null)onScrollTo(panelY.current+y-8);}} style={{gap:4,borderTopWidth:1,borderColor:c.line,paddingTop:8}}>
-     <T style={s.bold}>{Math.round(point.distanceKm)}. km · {point.place}{point.stale?L(' · Önceki tahmin',' · Earlier forecast'):''}</T><T v="muted">{date(new Date(point.at).getTime())}</T>
+     <T style={s.bold}>{kmMark(point.distanceKm)} · {point.place}{point.stale?L(' · Önceki tahmin',' · Earlier forecast'):''}</T><T v="muted">{date(new Date(point.at).getTime())}</T>
      <Row>{warnings.map(w=><Risk key={w.kind} {...w}/>)}</Row></Pressable>)}</Card>}
    {onStay&&<LodgingRoute road={road} timing={timing} onChoose={onStay} online={online}/>}
    <WeatherTimingEditor plan={plan} schedule={schedule} timing={timing} planning={!showNow&&!live} seed={null} onApply={applySchedule}/>
@@ -244,8 +245,8 @@ export function WeatherPanel({plan,active,online,fresh,tick,onPlan,onSchedule,on
    <Sheet visible={!!seed} title={L('Bu noktada konakla','Stay overnight here')} icon={<Moon size={18} color={c.orange}/>} onClose={()=>setSeed(null)}>
     {seed&&<WeatherTimingEditor plan={plan} schedule={schedule} timing={timing} planning seed={seed} onApply={(next,focus)=>{applySchedule(next,focus);setSeed(null);}}/>}
    </Sheet>
-   {!showNow&&!!timing?.lodgings.length&&<Card><Choice label={L('Gösterilen güzergâh','Route shown')} value={currentScope?.id||'all'} options={[['all',live?L('Kalan güzergâh','Remaining route'):L('Tüm güzergâh','Whole route')],...timing.lodgings.map(p=>[p.id,p.label+L(' sonrası · ',' onward · ')+Math.round(p.distanceKm)+'. km'] as [string,string])]} onChange={setScope}/>
-    {afterStay&&<Row><Moon size={16} color={c.ink}/><T v="small"><T style={s.bold}>{afterStay.label}</T> · {Math.round(afterStay.distanceKm)}. km · {L('Yeniden çıkış','Departs again')}: <T style={s.bold}>{date(afterStay.endAt)}</T></T></Row>}</Card>}
+   {!showNow&&!!timing?.lodgings.length&&<Card><Choice label={L('Gösterilen güzergâh','Route shown')} value={currentScope?.id||'all'} options={[['all',live?L('Kalan güzergâh','Remaining route'):L('Tüm güzergâh','Whole route')],...timing.lodgings.map(p=>[p.id,p.label+L(' sonrası · ',' onward · ')+kmMark(p.distanceKm)] as [string,string])]} onChange={setScope}/>
+    {afterStay&&<Row><Moon size={16} color={c.ink}/><T v="small"><T style={s.bold}>{afterStay.label}</T> · {kmMark(afterStay.distanceKm)} · {L('Yeniden çıkış','Departs again')}: <T style={s.bold}>{date(afterStay.endAt)}</T></T></Row>}</Card>}
    <T v="small"><T style={s.bold}>{Math.round(road.totalKm-lower)} km{live||afterStay?L(' kalan yol',' remaining'):''} · {values.length} {L('nokta · yaklaşık her','points · about every')} {spacing} km.</T> {showNow?L('Şimdiki saate en yakın tahmin gösterilir.','The forecast nearest to now is shown.'):L('Geçiş saatleri seçilen hızlar, planlı molalar ve konaklamanın bitişiyle hesaplanır.','Pass times use the chosen speeds, planned breaks and the end of overnight stays.')} {L('Uyarılar tahmine dayanır; yol yüzeyi ölçümü değildir.','Warnings are forecasts, not road surface measurements.')}</T>
    <T v="muted">{busy?L('Tahminler alınıyor · ','Getting forecasts · ')+progress:values.length?values.filter(v=>!v.error&&!v.pending).length+' / '+values.length+L(' noktada tahmin alındı.',' points forecast.'):''}</T>
    {!!error&&<Notice>{error}</Notice>}
@@ -259,7 +260,7 @@ export function WeatherPanel({plan,active,online,fresh,tick,onPlan,onSchedule,on
      {w.stale&&!!w.error&&<T v="muted">{w.error}</T>}
      <Row><T style={{fontSize:36,fontWeight:'700'}}>{num(h.temp)}°</T><CloudSun size={36} color={c.ink}/></Row>
      <T v="small">{L('Rüzgâr','Wind')} {num(h.wind)} {L('km/sa','km/h')} · {L('Hamle','Gusts')} {num(h.gust)} {L('km/sa','km/h')}</T>
-     <T v="small">{L('Yağış','Rain')} {h.rain??'—'} mm · %{h.prob??'—'} · {L('Kar','Snow')} {h.snow??'—'} cm</T>
+     <T v="small">{L('Yağış','Rain')} {h.rain??'—'} mm · {L(`%${h.prob??'—'}`,`${h.prob??'—'}%`)} · {L('Kar','Snow')} {h.snow??'—'} cm</T>
      {warnings.length>0&&<Row>{warnings.map(v=><Risk key={v.kind} {...v}/>)}</Row>}
      <T v="muted">{L('Alındı','Fetched')}: {date(w.fetchedAt)}</T></>}
     {!w.lodgingId&&<Btn kind="text" title={L('Bu noktada konakla','Stay overnight here')} icon={<Moon size={14} color={c.orange}/>} onPress={()=>{setSeed({label:w.place,lat:w.lat,lng:w.lng,distanceKm:w.distanceKm,routeKey:road.key,startAt:showNow?undefined:new Date(w.at).getTime()});setNow(false);}}/>}
@@ -333,10 +334,10 @@ export function RideWeather({ride,online,tick,fresh,showDetails,onRisk,overnight
   {busy&&<T v="muted">{L('Güncel tahmin alınıyor…','Getting current forecast…')}</T>}
   {!usable&&<T v="muted">{L('Güncel rota konumu doğrulanamadı.','Current route position could not be verified.')}</T>}
   {!!current?.error&&<T v="muted">{current.error}</T>}
-  {h?<><T v="small"><T style={s.bold}>{forecastPlace}</T> · {Math.round(forecast.distanceKm)}. km · {Math.round(h.temp)}°C · {weatherDescription(h.code)}</T>
+  {h?<><T v="small"><T style={s.bold}>{forecastPlace}</T> · {kmMark(forecast.distanceKm)} · {Math.round(h.temp)}°C · {weatherDescription(h.code)}</T>
    <T v="muted">{stale?L('Önbellekteki tahmin · ','Cached forecast · '):''}{L('Geçiş','Passing')} {clock(new Date(forecast.at).getTime())} · {L('Alındı','Fetched')} {clock(forecast.fetchedAt)}</T>
    {!!risks.length&&<Row>{risks.map(r=><Risk key={r.kind} {...r}/>)}</Row>}</>:!busy&&<T v="small">{L('Bu kesim için hava tahmini henüz yok.','No forecast for this stretch yet.')}</T>}
-  {top&&top.point!==forecast&&Math.abs(top.point.distanceKm-(forecast?.distanceKm??0))>.001&&<T v="small"><T style={s.bold}>{top.point.place}</T> · {Math.round(top.point.distanceKm)}. km · {top.risk.severity===2?L('Yüksek risk','High risk'):L('Dikkat','Caution')} · {top.risk.label}</T>}
+  {top&&top.point!==forecast&&Math.abs(top.point.distanceKm-(forecast?.distanceKm??0))>.001&&<T v="small"><T style={s.bold}>{top.point.place}</T> · {kmMark(top.point.distanceKm)} · {top.risk.severity===2?L('Yüksek risk','High risk'):L('Dikkat','Caution')} · {top.risk.label}</T>}
   <Btn kind="text" title={L('Kalan güzergâhın havası','Weather on the rest of the route')} onPress={showDetails}/>
  </Card>;
 }
@@ -371,7 +372,7 @@ export function HereWeather({ride,online,tick,onRisk}:{ride:any;online:boolean;t
   {!!value?.error&&<T v="muted">{value.error}</T>}
   {hours[0]&&<><T v="small"><T style={s.bold}>{value.place}</T> · {Math.round(hours[0].temp)}°C · {weatherDescription(hours[0].code)}</T>
    <T v="small">{L('Rüzgâr','Wind')} {num(hours[0].wind)} {L('km/sa','km/h')} · {L('Hamle','Gusts')} {num(hours[0].gust)} {L('km/sa','km/h')} · {L('Yağış','Rain')} %{hours[0].prob??'—'}</T>
-   {hours.slice(1,4).map((h:any)=><T key={h.time} v="muted">{clock(h.time)} · {Math.round(h.temp)}°C · {weatherDescription(h.code)} · %{h.prob??'—'}</T>)}
+   {hours.slice(1,4).map((h:any)=><T key={h.time} v="muted">{clock(h.time)} · {Math.round(h.temp)}°C · {weatherDescription(h.code)} · {L(`%${h.prob??'—'}`,`${h.prob??'—'}%`)}</T>)}
    {!!risks.length&&<Row>{risks.filter((r,i)=>risks.findIndex(o=>o.risk.kind===r.risk.kind)===i).map(r=><Risk key={r.risk.kind} {...r.risk}/>)}</Row>}
    <T v="muted">{L('Alındı','Fetched')} {clock(value.fetchedAt)} · ECMWF · Open-Meteo</T></>}
  </Card>;

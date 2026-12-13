@@ -150,9 +150,9 @@ export function weatherWarnings(h){
  if(!h)return [];
  const warnings=[],freezing=[56,57,66,67].includes(h.code),cold=Number.isFinite(h.temp)&&(h.temp<=0||(h.temp<=3&&(h.rain>0||h.snow>0)));
  if(freezing||cold)warnings.push({kind:'ice',label:freezing?L('Donan yağış · buzlanma ihtimali','Freezing rain · ice risk'):L('Buzlanma ihtimali (','Ice risk (')+Math.round(h.temp)+'°C)'});
- if(h.snow>0||[71,73,75,77,85,86].includes(h.code))warnings.push({kind:'snow',label:'Kar tahmini'});
+ if(h.snow>0||[71,73,75,77,85,86].includes(h.code))warnings.push({kind:'snow',label:L('Kar tahmini','Snow forecast')});
  if(h.rain>0&&!freezing&&!(h.snow>0))warnings.push({kind:'rain',label:L('Yağış · ','Rain · ')+h.rain+' mm'});
- else if(h.prob>=60&&!freezing&&!(h.snow>0))warnings.push({kind:'rain',label:L('Yağış olasılığı %','Rain chance %')+h.prob});
+ else if(h.prob>=60&&!freezing&&!(h.snow>0))warnings.push({kind:'rain',label:L(`Yağış olasılığı %${h.prob}`,`Rain chance ${h.prob}%`)});
  if(h.gust>=40||h.wind>=35)warnings.push({kind:'wind',label:h.gust>=40?L('Rüzgâr hamlesi ','Wind gusts ')+Math.round(h.gust)+L(' km/sa',' km/h'):L('Rüzgâr ','Wind ')+Math.round(h.wind)+L(' km/sa',' km/h')});
  return warnings.map(w=>({...w,severity:w.kind==='ice'||w.kind==='snow'||(w.kind==='wind'&&(h.gust>=65||h.wind>=50))||(w.kind==='rain'&&h.rain>=5)?2:1}));
 }

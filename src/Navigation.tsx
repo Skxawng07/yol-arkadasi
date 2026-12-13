@@ -17,7 +17,7 @@ const MAP_STYLE='https://tiles.openfreemap.org/styles/liberty',NIGHT_STYLE='http
 // Today's sunrise and sunset at the rider's position (morningWindow returns the day after the one it is given).
 const isNight=(now:number,lat:number,lng:number)=>{const w=morningWindow(now-86400000,lat,lng);return now<w.sunrise||now>w.sunset;};
 const clock=(ms:number)=>new Date(ms).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
-const KIND_LABEL=():Record<string,string>=>({camera:L('Kamera','Camera'),fuel:L('Akaryakıt','Fuel'),toilet:L('Tuvalet','Toilet'),moto:L('Motosiklet servisi','Motorcycle service')});
+const KIND_LABEL=():Record<string,string>=>({camera:L('Hız kamerası','Speed camera'),fuel:L('Akaryakıt','Fuel'),toilet:L('Tuvalet','Toilet'),moto:L('Motosiklet servisi','Motorcycle service')});
 
 // Valhalla maneuver types: 9–11 and right ramps/exits turn right, 14–16 and left ramps turn left.
 function TurnIcon({type}:{type:number}){
@@ -170,7 +170,7 @@ export function RoadsideList(){
  const keys=Object.keys(KINDS).filter(k=>next[k]);
  return <View style={{gap:6}}>
   <T v="h3">{L('Rotanın önünde','Ahead on the route')}</T>
-  {keys.map(k=><Row key={k} style={{justifyContent:'space-between'}}><T v="small">{KIND_LABEL()[k]} · {next[k].name}</T><T v="small" style={{fontWeight:'700'}}>{short(next[k].aheadM)}</T></Row>)}
+  {keys.map(k=><Row key={k} style={{justifyContent:'space-between'}}><T v="small" style={{flexGrow:1}}>{KIND_LABEL()[k]}{next[k].name===KINDS[k as keyof typeof KINDS]?'':' · '+next[k].name}</T><T v="small" style={{flexGrow:1,textAlign:'right',fontWeight:'700'}}>{short(next[k].aheadM)}</T></Row>)}
   {!keys.length&&<T v="muted">{st.roadsideNote||L('Yakında kamera, akaryakıt, tuvalet veya servis bulunamadı.','No camera, fuel, toilet or service found nearby.')}</T>}
   <T v="muted">{L('Harita © OpenStreetMap katkıcıları · OpenFreeMap · Rota: Valhalla','Map © OpenStreetMap contributors · OpenFreeMap · Route: Valhalla')}</T>
  </View>;

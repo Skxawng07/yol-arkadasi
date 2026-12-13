@@ -151,6 +151,18 @@ export async function currentPosition(){
  return toLocation(await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High}));
 }
 
+// Good enough for a home-screen idea; the caller checks the permission, so this never prompts.
+// Rounded to about 1 km: it goes to the route and weather services without a tap.
+export async function roughPosition(){
+ try{
+  // High: lower accuracies never use GPS. Indoors a fix may never come; give up after 20 s so the card can offer a retry.
+  const fix=toLocation(await Location.getLastKnownPositionAsync({maxAge:3600000})||await Promise.race([
+   Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High,mayShowUserSettingsDialog:false}),
+   new Promise<never>((_,reject)=>setTimeout(()=>reject(new Error('timeout')),20000))]));
+  return {lat:Number(fix.lat.toFixed(2)),lng:Number(fix.lng.toFixed(2))};
+ }catch{throw new Error(L('Konum alınamadı. Telefonun konumu açık mı bak, sonra yeniden dene.','Location unavailable. Check that location is on, then try again.'));}
+}
+
 // Sticky lock-screen card with the ride time and stop buttons; refreshed by the screen and by the background GPS task.
 let lastNotice='?';
 const hm=(ms:number)=>{const m=Math.floor(Math.max(0,ms)/60000);return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;};

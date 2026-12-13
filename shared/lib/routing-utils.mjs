@@ -1,3 +1,4 @@
+import {L} from './i18n.mjs';
 export function routeKey(plan) {
  const base=[plan.origin.trim(),plan.via.split(',').map(v=>v.trim()).filter(Boolean),plan.destination.trim(),plan.tolls||'allow',plan.routeStyle||'shortest'];
  const point=p=>p?[p.id,p.label,p.lat??null,p.lng??null]:null;
@@ -15,7 +16,7 @@ export function routeRequest(plan) {
 }
 export function decodePolyline(encoded) {
  let i=0,lat=0,lng=0;const points=[];
- const read=()=>{let b,shift=0,value=0;do{if(i>=encoded.length||shift>30)throw new Error('Yol çizgisi geçersiz.');b=encoded.charCodeAt(i++)-63;value|=(b&31)<<shift;shift+=5;}while(b>=32);return value&1?~(value>>1):value>>1;};
+ const read=()=>{let b,shift=0,value=0;do{if(i>=encoded.length||shift>30)throw new Error(L('Yol çizgisi geçersiz.','The road line is invalid.'));b=encoded.charCodeAt(i++)-63;value|=(b&31)<<shift;shift+=5;}while(b>=32);return value&1?~(value>>1):value>>1;};
  while(i<encoded.length){lat+=read();lng+=read();points.push([lng/1e6,lat/1e6]);}
  return points;
 }

@@ -40,7 +40,7 @@ Dikey (9:16, telefon ve Instagram için; kullanım rehberinin dikeyi 2 dk 56 sn)
 
 ### Neler yapar
 
-- **Yolculuk planı:** Başlangıç, varış ve en fazla 3 ara durak seç. Güzergâh, saatlik ve 4 saatlik molalar, konaklama ve tahmini varış hesaplanır. Ücretsiz yol ve en kısa / en hızlı / manzaralı rota tercihi yapılabilir.
+- **Yolculuk planı:** Başlangıç, varış ve en fazla 3 durak seç. Güzergâh, saatlik ve 4 saatlik molalar, konaklama ve tahmini varış hesaplanır. Ücretsiz yol ve en kısa / en hızlı / manzaralı rota tercihi yapılabilir.
 - **Tur planla:** Kısa (1–3 sa), orta (2–5 sa), uzun (4–6 sa) veya keşif turu seç. Bulunduğun yerden çıkıp farklı bir yoldan dönen halkalar önerilir; keşif turu yakındaki tarihî ve manzaralı yerleri kendisi seçer.
 - **Sürüş asistanı:** Sesli yol tarifi, mola ve konaklama uyarıları, hız kamerası uyarısı, yakındaki akaryakıt, tuvalet ve motosiklet servisi. Sürüş ekranında bulunduğun yolun motosiklet hız sınırı bir tabela olarak gösterilir: sınırın altındayken beyaz, sınıra yaklaşınca sarı, sınırı aşınca kırmızı.
 - **Rotasız sürüş:** Plan yapmadan "Rotasız sürüşe başla" de. Gittiğin yol, molalar, duruşlar, hız ve yatış yine kaydedilir; hız sınırı tabelası ve bulunduğun yerin hava tahmini gösterilir.
