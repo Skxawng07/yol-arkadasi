@@ -1,6 +1,10 @@
 # Yol Arkadaşı
 
-Motosiklet sürücüleri için Android yol asistanı · An Android road companion for motorcyclists
+Motosiklet sürücüleri için Android ve iPhone yol asistanı · An Android and iPhone road companion for motorcyclists
+
+> **Yeni: iPhone sürümü (deneysel).** App Store olmadan, SideStore ile kendi Apple ID'nle ücretsiz kurulur. · **New: iPhone version (experimental).** Install it free with SideStore and your own Apple ID, no App Store.
+>
+> [![iPhone'a kurulum](https://img.shields.io/badge/iPhone%27a_kurulum-SideStore-283c36?logo=apple&logoColor=white)](#iphone-deneysel) [![Install on iPhone](https://img.shields.io/badge/Install_on_iPhone-SideStore-283c36?logo=apple&logoColor=white)](#iphone-experimental)
 
 **[⬇️ İndir / Download](../../releases/latest)** · [Instagram](https://www.instagram.com/yolarkadasiapp/) · [X](https://x.com/yolarkadasiapp)
 
@@ -9,6 +13,8 @@ Motosiklet sürücüleri için Android yol asistanı · An Android road companio
 ---
 
 ## Türkçe
+
+[![iPhone'a kurulum](https://img.shields.io/badge/iPhone%27a_kurulum-SideStore-283c36?logo=apple&logoColor=white)](#iphone-deneysel)
 
 Yol Arkadaşı rotanı planlar, molalarını hatırlatır, sürüş boyunca sesli yol tarifi verir ve kaza algılarsa acil kişilerine konumunu gönderir. Uygulama Türkçe ve İngilizce kullanılabilir; dil ilk açılışta seçilir, sonra ana sayfadan değiştirilebilir.
 
@@ -78,6 +84,8 @@ iPhone için App Store sürümü yok. Her sürümün dosyalarında imzasız bir 
 ---
 
 ## English
+
+[![Install on iPhone](https://img.shields.io/badge/Install_on_iPhone-SideStore-283c36?logo=apple&logoColor=white)](#iphone-experimental)
 
 Yol Arkadaşı plans your route, reminds you to take breaks, gives voice directions while you ride and texts your location to your emergency contacts after a crash. The app works in Turkish and English; you pick the language on first launch and can change it later on the home screen.
 
