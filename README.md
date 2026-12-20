@@ -31,6 +31,16 @@ Dikey (9:16, telefon ve Instagram için; kullanım rehberinin dikeyi 2 dk 56 sn)
 3. İlk açılışta dili seç ve kısa tanıtım turunu izle.
 4. Konum (her zaman), bildirim ve SMS izinlerini ver. Bunlar ekran kilitliyken mola uyarıları ve kaza algılama için gerekli.
 
+### iPhone (deneysel)
+
+iPhone için App Store sürümü yok. Her sürümün dosyalarında imzasız bir `YolArkadasi.ipa` bulunur; onu [SideStore](https://docs.sidestore.io) ile kendi ücretsiz Apple ID'nle imzalayıp kurarsın.
+
+- **Sınırlar:** Kaza algılama ve yatış açısı yalnızca uygulama açıkken çalışır. Kaza mesajı kendiliğinden gitmez: Mesajlar uygulaması açılır, Gönder'e senin basman gerekir. Navigasyon, sesli tarif, kamera uyarısı ve sürüş kaydı çalışır.
+- **İlk kurulum:** Bilgisayara [iloader](https://iloader.app) kur (Windows'ta önce iTunes gerekir). iPhone'u kabloyla bağla, iloader'da Apple ID'nle giriş yapıp SideStore'u yükle. iPhone'da Ayarlar > Genel > VPN ve Aygıt Yönetimi'nden Apple ID'ne güven, Ayarlar > Gizlilik ve Güvenlik > Geliştirici Modu'nu aç. App Store'dan LocalDevVPN'i kur ve bağlan. SideStore'u açıp aynı Apple ID ile giriş yap.
+- **Uygulamayı kur:** `YolArkadasi.ipa` dosyasını Safari ile indir, SideStore'da My Apps > **+** ile seç.
+- **Her hafta yenile:** Ücretsiz hesapta uygulama 7 gün geçerlidir. Wi‑Fi'ye bağlıyken LocalDevVPN'i aç, SideStore > My Apps'te uygulamanın yanındaki gün sayacına dokun. Süre geçerse uygulama açılmaz, kayıtların silinmez; yenileyince yine açılır.
+- Ücretsiz hesapla aynı anda en fazla 3 uygulama (SideStore dahil) kurulabilir. iOS 16.4 veya üstü gerekir.
+
 ### Hızlı başlangıç
 
 1. **Güvenlik:** Sürüş sekmesindeki "Güvenlik ve yatış açısı" kartında acil kişinin numarasını yaz. İstersen kendi acil durum mesajını da yaz; boş bırakırsan hazır mesaj gider. Telefonu tutucuya takıp yatış açısını bir kez kalibre et.
@@ -89,6 +99,16 @@ Vertical (9:16, for phones and Instagram; the vertical user guide is 2 min 56 s)
 2. Open it. If Android asks to allow installs from unknown sources, allow it for this install.
 3. On first launch, choose your language and watch the short intro tour.
 4. Grant location (all the time), notification and SMS permissions. They are needed for break alerts and crash detection with the screen locked.
+
+### iPhone (experimental)
+
+There is no App Store version. Every release has an unsigned `YolArkadasi.ipa`; sign and install it with your own free Apple ID using [SideStore](https://docs.sidestore.io).
+
+- **Limits:** Crash detection and lean angle only work while the app is open. The crash message is not sent by itself: Messages opens and you tap Send. Navigation, voice directions, camera warnings and ride recording work.
+- **First setup:** Install [iloader](https://iloader.app) on your computer (on Windows, install iTunes first). Connect the iPhone by cable, sign in to iloader with your Apple ID and install SideStore. On the iPhone, trust your Apple ID in Settings > General > VPN & Device Management and turn on Settings > Privacy & Security > Developer Mode. Install LocalDevVPN from the App Store and connect. Open SideStore and sign in with the same Apple ID.
+- **Install the app:** Download `YolArkadasi.ipa` in Safari and pick it in SideStore under My Apps > **+**.
+- **Refresh every week:** With a free account the app is valid for 7 days. On Wi‑Fi, turn on LocalDevVPN and tap the day counter next to the app in SideStore > My Apps. If it runs out, the app will not open but your records stay; refresh and it opens again.
+- A free account allows at most 3 apps at once (SideStore included). Requires iOS 16.4 or later.
 
 ### Quick start
 
