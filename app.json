@@ -6,6 +6,15 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yolarkadasi.app",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
+    },
     "android": {
       "versionCode": 5,
       "package": "com.yolarkadasi.app",
@@ -29,6 +38,7 @@
         {
           "locationWhenInUsePermission": "Yol Arkadaşı sürüş sırasında konumunu mola, rota ve hava uyarıları için kullanır.",
           "locationAlwaysAndWhenInUsePermission": "Ekran kilitliyken de mola ve rota uyarıları verebilmek için Yol Arkadaşı sürüş boyunca konumunu kullanır.",
+          "locationAlwaysPermission": "Ekran kilitliyken de mola ve rota uyarıları verebilmek için Yol Arkadaşı sürüş boyunca konumunu kullanır.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
@@ -55,7 +65,8 @@
       "tsconfigPaths": false
     },
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ]
   }
 }

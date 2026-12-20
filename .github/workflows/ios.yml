@@ -1,0 +1,69 @@
+# Builds an unsigned iPhone app (.ipa) to sign and install with SideStore.
+# Every push to main: the IPA is a downloadable file of the run (Actions tab).
+# A published release, or a manual run with a tag: the IPA is also added to that release.
+name: iOS IPA
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Add the IPA to this release (for example v1.0.4); empty = only a run download
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use the newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          xcodebuild -version
+
+      - run: npm ci
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios
+
+      - name: Build without signing
+        run: |
+          WS=$(ls -d ios/*.xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$(basename "$WS" .xcworkspace)" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Pack the IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry YolArkadasi.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YolArkadasi-ipa
+          path: YolArkadasi.ipa
+
+      - name: Add to the release
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" YolArkadasi.ipa --clobber
